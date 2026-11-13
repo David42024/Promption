@@ -121,6 +121,7 @@ class RuleMatch(BaseModel):
     severity: str
     description: str = ""
     action: str = "block"
+    proposed_action: str | None = None
 
 
 class HeuristicInfo(BaseModel):
@@ -153,6 +154,7 @@ class FilterResponse(BaseModel):
     requires_review: bool = True
     requires_output_guard: bool = False
     requires_scope_review: bool = False
+    requires_context_intent: bool = False
     input_risk_score: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False, strict=True)
     score_kind: str = "uncalibrated_detection_score"
     assessments: dict = Field(default_factory=dict)

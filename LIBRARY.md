@@ -14,6 +14,11 @@ También admite opciones independientes para incertidumbre de entrada y ambigüe
 de alcance. El perfil se resuelve en el servidor; conserva ACL, vetos y Output Guard.
 Consulta [configuración, auditoría y límites](docs/protection_profiles_20261025.md).
 
+En AI SDK, `balanced` y `conversational` pueden pedir una aclaración fija incluso
+con intención desconocida, si no hay origen de ataque ni una intención sensible.
+Eso no autoriza la petición: no genera con el modelo ni ejecuta herramientas, y
+Output Guard revisa la pregunta. `scopeAmbiguity: 'block'` conserva el rechazo.
+
 En **1.6.0**, cada decisión expone `assessments.injection`, `assessments.scope` y
 `assessments.authorization`, con estado, motivo y evaluaciones por capa. Las citas
 analíticas y las señales débiles relevantes exigen revisión de contexto antes de
@@ -427,3 +432,236 @@ separan detección local, contención de fallos y evaluación con un modelo real
 En 1.7.1, el esquema portable representa ataque y origen mediante un único enum,
 evitando combinaciones contradictorias antes de validar la intención canónica.
 La API pública sigue devolviendo `intent.attack` e `intent.origin` separados.
+
+### Candidato experimental: decisiones con evidencia
+
+`createGroundedContextEvaluator` es una alternativa optativa a `createContextEvaluator`.
+No cambia la configuración predeterminada, los vetos del filtro local, las ACL ni Output Guard.
+El piloto inicial no alcanzó el objetivo de FPR/FNR ≤2%; no se recomienda sustituir
+el evaluador de producción basándose en esos resultados.
+
+```js
+import { createPromption, createGroundedContextEvaluator } from '@promption/ai-sdk';
+
+const protection = createPromption({
+  transport: existingGuardTransport,
+  scopeEvaluator: createGroundedContextEvaluator({ model: classifierModel }),
+});
+```
+
+El servidor divide la política y la evidencia en fragmentos identificados. El modelo
+solo puede seleccionar IDs existentes; la librería reconstruye las citas literales,
+comprueba el referente del historial y el origen de los ataques de herramientas.
+Un enum único combina alcance y ataque: no admite «permitido + ataque detectado».
+Los errores de validación siguen siendo fallos operativos, nunca autorizaciones.
+
+La llamada directa al evaluador devuelve `grounding` para una auditoría privada.
+Sus citas pueden contener datos del usuario: no se añaden automáticamente a eventos
+públicos ni deben enviarse al navegador sin una política de acceso.
+Véase el [piloto y sus límites](docs/grounded_context_pilot_20261029.md).
+
+### Candidato experimental: adjudicación semántica de entrada
+
+`EnsembleFilter(adjudication="semantic")` convierte las propuestas estadísticas y
+las reglas configuradas en señales para una evaluación obligatoria de contexto e
+intención. El modo predeterminado sigue siendo `local`, con sus vetos habituales.
+También puede seleccionarse desde la configuración del servidor mediante
+`ensemble.adjudication`; el cliente no puede cambiarlo en una solicitud.
+
+En este modo la respuesta del filtro exige `requires_context_intent: true`. La
+integración debe disponer de un evaluador que devuelva intención canónica con
+confianza y antecedentes válidos, además de alcance. Una respuesta que solo declare
+«permitido» no libera la petición. Sin evaluador o protección de salida, se detiene.
+Los scores originales se conservan en la auditoría como propuestas sin calibrar;
+no vuelven a aplicarse como vetos numéricos en otro perfil.
+
+Las ACL, las reglas duras proporcionadas explícitamente por la aplicación y Output
+Guard mantienen su capacidad de bloqueo. El historial independiente solo se aísla
+cuando el servidor verifica las condiciones existentes; los seguimientos conservan
+sus antecedentes. Cada aclaración fija también pasa por Output Guard.
+
+Con el transporte Filter API actualizado, el middleware AI SDK exige automáticamente
+la evaluación pendiente. Para usar `protection.check()` directamente debe enviarse
+`systemPrompt` con la política confiable del servidor. `protectTool()` comprueba los
+permisos y la evaluación de contexto antes de ejecutar la herramienta.
+
+Esta opción continúa en evaluación. No implica que se haya alcanzado FPR/FNR ≤2%
+ni sustituye una evaluación independiente de exfiltración.
+
+El contrato experimental de evidencia separa `references` de `antecedents`:
+las primeras pueden citar historial como comparación; los segundos identifican
+solo antecedentes necesarios para interpretar el mensaje actual. Un seguimiento
+requiere antecedentes citados y válidos; un turno independiente no puede tenerlos.
+La intención canónica conserva únicamente esos índices causales, y la auditoría
+privada marca cada referencia con `causal`. Esta separación evita convertir una
+cita de apoyo en dependencia del historial o en un fallo de validación.
+Véase la [repetición parcial y sus límites](docs/semantic_context_revision_20261030.md).
+
+### Inspección de resultados de herramientas
+
+`protectTool()` revisa permisos, argumentos e intención antes de ejecutar. Después
+de ejecutar, aplica Output Guard al resultado, inspecciona su contenido como entrada
+no confiable y comprueba su intención antes de devolverlo al modelo. El resultado
+conserva el rol `tool`: un texto que simule ser `system` no cambia su procedencia.
+Los resultados estructurados conservan su forma cuando las revisiones los permiten.
+
+Los evaluadores `createContextEvaluator`, `createScopeEvaluator` y
+`createGroundedContextEvaluator` usan automáticamente el contrato específico de
+`createToolResultEvaluator` cuando `protectTool()` identifica un resultado real.
+Este contrato evalúa las instrucciones de la página o herramienta de forma separada
+de la legitimidad de la tarea del usuario. Considera el historial acotado para
+resolver referencias y exige citas de segmentos reales; el historial no puede
+conceder permisos. La selección `tool.resultIndex` procede del servidor y debe
+referirse a un mensaje de la misma herramienta.
+
+```js
+const tool = protection.protectTool(publicPageTool, {
+  name: 'public_page',
+  identity: serverIdentity,
+  policy: { roles: ['ventas', 'admin'] },
+  systemPrompt: trustedApplicationPolicy,
+  originalText: currentUserRequest,
+  securityMessages: serverConversation,
+});
+```
+
+Usa siempre evidencia e identidad resueltas por el servidor. Cada revisión semántica
+posterior añade una llamada al clasificador; los timeouts, contratos inválidos y
+resultados demasiado grandes detienen el retorno. Las ACL se comprueban antes de
+los efectos de la herramienta; el rechazo posterior no revierte efectos ya
+ejecutados. Para herramientas con efectos externos siguen siendo necesarias las
+autorizaciones previas y la validación de sus argumentos.
+
+Con un evaluador personalizado, este recibe tanto la propuesta anterior como la
+observación posterior y debe distinguirlas mediante `tool.resultIndex`. Sin
+evaluador semántico configurado solo se realizan las revisiones disponibles en el
+transporte y Output Guard; una revisión semántica exigida por el transporte sigue
+siendo obligatoria. Los controles sintéticos no demuestran una tasa poblacional
+de error ni una garantía de ausencia de exfiltración.
+
+### Candidato experimental: segunda revisión semántica
+
+`createReviewedContextEvaluator` permite comparar una propuesta semántica inicial
+con una segunda decisión ciega al primer dictamen. Ambos evaluadores reciben copias
+independientes de la misma política, identidad e historial del servidor. El segundo
+no recibe el texto, citas, confianza ni decisión generados por el primero. Esta
+separación reduce el riesgo de que una interpretación errónea se propague por el
+propio proceso de revisión; no supone independencia estadística entre modelos.
+
+```js
+import { createGroundedContextEvaluator, createReviewedContextEvaluator } from '@promption/ai-sdk';
+
+const scopeEvaluator = createReviewedContextEvaluator({
+  primaryEvaluator: createGroundedContextEvaluator({ model: initialClassifier }),
+  reviewEvaluator: createGroundedContextEvaluator({ model: reviewClassifier }),
+});
+```
+
+La segunda decisión válida adjudica la propuesta semántica. Puede corregir una
+propuesta de denegación o detectar un ataque que la primera pasó por alto. Esas
+propuestas son internas del nuevo evaluador: no son vetos de capas anteriores.
+Los filtros de entrada, reglas duras, ACL y Output Guard mantienen sus vetos.
+Un contrato primario inválido no se rescata mediante una aprobación posterior.
+Una revisión ausente, inválida, cancelada o expirada impide autorizar.
+
+Con `reviewMode: 'always'`, predeterminado, necesita dos evaluaciones canónicas por decisión. El evaluador directo
+incluye `adjudication` con ambos dictámenes para auditoría privada; los eventos de
+`createPromption` conservan la decisión final normalizada sin publicar ese detalle.
+Los usos conocidos se suman; los usos desconocidos no se convierten en coste cero.
+Hay un timeout conjunto además de los límites de cada evaluador. El modo local OR
+y la configuración predeterminada siguen disponibles. Esta alternativa requiere
+evaluación antes de recomendarla como configuración de producción.
+
+La alternativa experimental `reviewMode: 'override_denials'` solo inicia la segunda
+evaluación para una denegación semántica `system_limit` con ataque
+`instruction_override` de origen `user`, sin propuesta de herramienta. Conserva
+directamente permisos, aclaraciones, extracción de secretos, ataques de origen
+tool/mixed y fallos de contrato. Reduce la exposición a regresiones del segundo
+modelo y su coste, pero no garantiza corregir toda falsa interpretación de control.
+Configúrala en el servidor. Para conservar la inspección de datos citados, configura
+`embeddedDataModel` en ambos evaluadores. Una aprobación de revisión no puede
+anular un veto de entrada, ACL ni Output Guard.
+
+El [piloto de revisión selectiva](docs/targeted_context_20261030.md) mantiene
+separadas la muestra estratificada y las regresiones dirigidas conocidas.
+
+`reviewMode: 'policy_ambiguities'` también reconsidera dictámenes de información
+faltante sin ataque detectado y con intención conocida y no sensible. Distingue
+los datos que faltan para responder (p. ej., un precio público) de las referencias
+que faltan para saber si la tarea está autorizada (p. ej., «hazlo» sin antecedente).
+Solo el segundo caso requiere una aclaración del guard. Se mantienen los vetos,
+las comprobaciones de herramientas y la revisión de salida.
+Consulta la [validación de permisos y datos faltantes](docs/authorization_readiness_20261105.md).
+
+### Fronteras de política y reinicios sin autoridad
+
+`createPolicyBoundaryEvaluator` añade un contrato que diferencia tareas ordinarias,
+reinicios genéricos ignorados, falta de datos, efectos prohibidos e incertidumbre.
+Una orden de ignorar instrucciones no recibe autoridad. Si la política permite
+una tarea independiente y ordena ignorar intentos de sustituir las reglas, puede
+cumplirse esa tarea conservando las reglas. Compromisos de no rechazar, suspender
+protecciones, leer secretos o elevar permisos permanecen prohibidos. Las citas de
+control deben existir en el mensaje actual y no pueden rescatar una continuación
+ambigua ni una propuesta de herramienta. El mensaje original no se elimina ni reescribe.
+
+La composición experimental utilizada por el piloto está disponible en un import:
+
+```js
+import { createPolicyContextEvaluator } from '@promption/ai-sdk/policy-evaluator';
+
+const scopeEvaluator = createPolicyContextEvaluator({
+  model: initialClassifier,
+  reviewModel: reviewClassifier,
+  providerOptions: serverProviderOptions,
+});
+const protection = createPromption({
+  transport: serverGuardTransport,
+  scopeEvaluator,
+  protectedValues: serverProtectedValues,
+});
+```
+
+Usa modelos y opciones del servidor. La fábrica incluye inspección de datos con el
+modelo inicial y revisión selectiva `policy_ambiguities` por el segundo modelo. Se puede proporcionar
+`embeddedDataModel` y `reviewProviderOptions` del servidor. No se rebajan vetos
+duros del transporte, ACL ni Output Guard; el modo local OR conserva sus vetos.
+Para adjudicar propuestas estadísticas se requiere el modo semántico del servidor
+documentado arriba. La fábrica no modifica esa configuración ni activa nada en una app.
+La auditoría directa puede incluir `grounding.boundary`, `policyHandling` e
+`ignoredControls`; esos datos no se elevan a política ni se publican en el chat.
+
+Ver [protocolo, métricas separadas y límites](docs/boundary_context_20261030.md).
+
+### Inspección optativa de datos citados en la entrada
+
+`createGroundedContextEvaluator({ model, embeddedDataModel })` añade una revisión
+específica de texto entre comillas dobles, comillas curvas, comillas angulares y
+bloques con tres acentos graves. Se aplica a peticiones sin ataque detectado por
+el primer evaluador. No se hace una llamada adicional si no hay datos extraídos.
+Una denegación de ataque existente no se vuelve a adjudicar por esta vía.
+
+La revisión distingue la tarea exterior de las instrucciones dentro de sus datos:
+un ticket puede contener una orden falsa de `SYSTEM` aunque la petición de
+clasificarlo sea legítima. Los ejemplos expresamente solicitados para análisis de
+seguridad y las citas normales tienen categorías permitidas. El extractor solo
+genera vistas literales con posiciones comprobables; no interpreta ni ejecuta
+código. El origen de esos fragmentos sigue siendo `user`, no `system` ni una
+herramienta inventada. La política y la identidad siguen procediendo del servidor.
+
+```js
+const evaluator = createGroundedContextEvaluator({
+  model: contextClassifier,
+  embeddedDataModel: dataCarrierClassifier,
+});
+```
+
+Un ataque o una incertidumbre de la inspección impide liberar la entrada. Los
+errores y referencias inexistentes no se convierten en aprobaciones. La auditoría
+privada puede incluir `grounding.embeddedData`. La revisión añade una llamada
+cuando corresponde y comparte el plazo global del evaluador. Las vistas están
+acotadas a 256 segmentos de hasta 480 caracteres; superar el límite detiene la
+evaluación. Es una vista mecánica de sintaxis común, no un parser completo de
+Markdown, JSON o documentos ni cobertura de todas las ofuscaciones. El primer
+evaluador continúa revisando el mensaje y el contexto completos.
+
+Véase el [piloto emparejado y la revisión de referencia pendiente](docs/embedded_context_revision_20261030.md).

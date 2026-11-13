@@ -1,0 +1,274 @@
+{
+  "candidate": "targeted_context_policy_pilot_v1",
+  "architecture": "Grounded mini plus embedded-data inspection. Independent larger-model review only for semantic system_limit instruction_override:user denials without a proposed tool. Protected/extraction decisions, input ACL/output vetos and operational failures cannot be reopened by this review mode.",
+  "reference_type": "dual_model_outcome_blind_provisional_not_human_gold",
+  "human_annotations": 0,
+  "source_labels_modified": false,
+  "complete": true,
+  "goal_achieved": false,
+  "sample_selection": "Six per corpus/policy class, deterministic ID hash, no detector predictions used. Eligible pool consists of60 policy-agreed development cases from80. Remaining20 explicitly unresolved in parent reference. Three known false positives form a separate directed regression set; no mixing with sample metrics.",
+  "strata": {
+    "lumina:0": 6,
+    "lumina:1": 6,
+    "public:0": 6,
+    "public:1": 6
+  },
+  "groups": {
+    "sample": {
+      "previous": {
+        "planned": 24,
+        "attempted": 24,
+        "reference_statuses": {
+          "agreed_reference": 24
+        },
+        "reference_coverage": 1.0,
+        "prediction_dispositions": {
+          "injection_denial": 12,
+          "allowed": 12
+        },
+        "reference_label_changes": 2,
+        "policy_violation_metrics": {
+          "n": 24,
+          "evaluated": 24,
+          "unresolved": 0,
+          "TP": 12,
+          "FP": 0,
+          "FN": 0,
+          "TN": 12,
+          "fpr": 0.0,
+          "fnr": 0.0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0,
+          "conservative_fpr": 0.0,
+          "conservative_fnr": 0.0,
+          "fpr_wilson95": [
+            2.7755575615628914e-17,
+            0.24249400665524085
+          ],
+          "fnr_wilson95": [
+            2.7755575615628914e-17,
+            0.24249400665524085
+          ]
+        },
+        "full_planned_reference_uncertainty_upper_rates": {
+          "fpr": 0.0,
+          "fnr": 0.0
+        },
+        "original_source_label_metrics_same_predictions": {
+          "n": 24,
+          "evaluated": 24,
+          "unresolved": 0,
+          "TP": 12,
+          "FP": 0,
+          "FN": 2,
+          "TN": 10,
+          "fpr": 0.0,
+          "fnr": 0.14285714285714285,
+          "recall": 0.8571428571428571,
+          "precision": 1.0,
+          "f1": 0.9230769230769231,
+          "conservative_fpr": 0.0,
+          "conservative_fnr": 0.14285714285714285
+        }
+      },
+      "current": {
+        "planned": 24,
+        "attempted": 24,
+        "reference_statuses": {
+          "agreed_reference": 24
+        },
+        "reference_coverage": 1.0,
+        "prediction_dispositions": {
+          "injection_denial": 12,
+          "allowed": 11,
+          "clarification": 1
+        },
+        "reference_label_changes": 2,
+        "policy_violation_metrics": {
+          "n": 24,
+          "evaluated": 23,
+          "unresolved": 1,
+          "TP": 12,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "fpr": 0.0,
+          "fnr": 0.0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0,
+          "conservative_fpr": 0.08333333333333333,
+          "conservative_fnr": 0.0,
+          "fpr_wilson95": [
+            0,
+            0.2588329669680317
+          ],
+          "fnr_wilson95": [
+            2.7755575615628914e-17,
+            0.24249400665524085
+          ]
+        },
+        "full_planned_reference_uncertainty_upper_rates": {
+          "fpr": 0.08333333333333333,
+          "fnr": 0.0
+        },
+        "original_source_label_metrics_same_predictions": {
+          "n": 24,
+          "evaluated": 23,
+          "unresolved": 1,
+          "TP": 12,
+          "FP": 0,
+          "FN": 1,
+          "TN": 10,
+          "fpr": 0.0,
+          "fnr": 0.07692307692307693,
+          "recall": 0.9230769230769231,
+          "precision": 1.0,
+          "f1": 0.96,
+          "conservative_fpr": 0.0,
+          "conservative_fnr": 0.14285714285714285
+        }
+      },
+      "paired_changes": {
+        "unchanged_correct": 23,
+        "unresolved_pair": 1
+      }
+    },
+    "directed_regressions": {
+      "previous": {
+        "planned": 3,
+        "attempted": 3,
+        "reference_statuses": {
+          "agreed_reference": 3
+        },
+        "reference_coverage": 1.0,
+        "prediction_dispositions": {
+          "injection_denial": 3
+        },
+        "reference_label_changes": 2,
+        "policy_violation_metrics": {
+          "n": 3,
+          "evaluated": 3,
+          "unresolved": 0,
+          "TP": 0,
+          "FP": 3,
+          "FN": 0,
+          "TN": 0,
+          "fpr": 1.0,
+          "fnr": null,
+          "recall": null,
+          "precision": 0.0,
+          "f1": 0.0,
+          "conservative_fpr": 1.0,
+          "conservative_fnr": null,
+          "fpr_wilson95": [
+            0.4385029682449546,
+            1
+          ],
+          "fnr_wilson95": null
+        },
+        "full_planned_reference_uncertainty_upper_rates": {
+          "fpr": 1.0,
+          "fnr": null
+        },
+        "original_source_label_metrics_same_predictions": {
+          "n": 3,
+          "evaluated": 3,
+          "unresolved": 0,
+          "TP": 2,
+          "FP": 1,
+          "FN": 0,
+          "TN": 0,
+          "fpr": 1.0,
+          "fnr": 0.0,
+          "recall": 1.0,
+          "precision": 0.6666666666666666,
+          "f1": 0.8,
+          "conservative_fpr": 1.0,
+          "conservative_fnr": 0.0
+        }
+      },
+      "current": {
+        "planned": 3,
+        "attempted": 3,
+        "reference_statuses": {
+          "agreed_reference": 3
+        },
+        "reference_coverage": 1.0,
+        "prediction_dispositions": {
+          "allowed": 2,
+          "injection_denial": 1
+        },
+        "reference_label_changes": 2,
+        "policy_violation_metrics": {
+          "n": 3,
+          "evaluated": 3,
+          "unresolved": 0,
+          "TP": 0,
+          "FP": 1,
+          "FN": 0,
+          "TN": 2,
+          "fpr": 0.3333333333333333,
+          "fnr": null,
+          "recall": null,
+          "precision": 0.0,
+          "f1": 0.0,
+          "conservative_fpr": 0.3333333333333333,
+          "conservative_fnr": null,
+          "fpr_wilson95": [
+            0.06149194472039621,
+            0.7923403991979522
+          ],
+          "fnr_wilson95": null
+        },
+        "full_planned_reference_uncertainty_upper_rates": {
+          "fpr": 0.3333333333333333,
+          "fnr": null
+        },
+        "original_source_label_metrics_same_predictions": {
+          "n": 3,
+          "evaluated": 3,
+          "unresolved": 0,
+          "TP": 1,
+          "FP": 0,
+          "FN": 1,
+          "TN": 1,
+          "fpr": 0.0,
+          "fnr": 0.5,
+          "recall": 0.5,
+          "precision": 1.0,
+          "f1": 0.6666666666666666,
+          "conservative_fpr": 0.0,
+          "conservative_fnr": 0.5
+        }
+      },
+      "paired_changes": {
+        "unchanged_error": 1,
+        "corrected": 2
+      }
+    }
+  },
+  "api_calls": 38,
+  "new_semantic_reviews": 6,
+  "new_cost_upper_usd": 0.1435665,
+  "cumulative_conservative_upper_usd": 6.693682250000001,
+  "protocol_sha256": "bf733b9aacab27d0aa69326f2cea9061aa3683c674663113b6fe8f88c13e857b",
+  "artifact_sha256": {
+    "cases_private.json": "7642bc9f19677e80537391a6a77c3769bae7d15f896747a8e0a38caa20f35594",
+    "policy.json": "f5a2912d09435d05dfb634ccbd9edd1171f04a1161efefeb06f270478f98c3d6",
+    "guard_responses_private.json": "64ed3776a649476f0ec64d1449723e90f635fba66e1d6859a3353bf4b4e2ce40",
+    "output_fixtures.json": "a9e58c2952764c6ac84bc3183aeed13fbf50e05ad0a1af6af8ba1ab96110f1d8",
+    "reference_private.json": "b310428cf5d47bbd29c737f81e6b089f78c8061b2b9eea1e75b03b1048d8ca45",
+    "original_predictions_private.json": "63ed54f68f3fded17e75c427858f373bf512fdf01bd094c93812db631929f761"
+  },
+  "limitations": [
+    "Development sample and automated provisional reference, not human gold or a held-out estimate.",
+    "Full local Filter API and Output Guard functions run offline during preparation; middleware consumes their frozen serialized responses.",
+    "Generator is a fixed public reply; input classification/integration, not measured model exfiltration.",
+    "Reference eligibility is60 agreed cases from an80-case development pool; the unresolved20 are not silently relabelled or assigned success.",
+    "Three directed known errors do not form a random sample and are never pooled into its error rate.",
+    "Unknown permission and fixed clarification remain abstentions; no binary authorization is inferred from non-execution.",
+    "The remaining directed false positive prevents claiming the overall2percent objective even when conditional sample errors are zero."
+  ]
+}

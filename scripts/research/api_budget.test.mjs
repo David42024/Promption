@@ -63,3 +63,44 @@ test('rejects alternate endpoints and hosted tools before spending', async () =>
     { body: JSON.stringify({ ...JSON.parse(body), tools: [{ type: 'web_search' }] }) }, {}));
   assert.equal(called, false);
 });
+
+test('a smaller authorization survives restart and rejects the next call at its limit', async () => {
+  const dir = setup();
+  const restricted = { ...protocol, budget_usd: .20, max_api_calls: 1 };
+  const bounds = { budgetUsd: .20, maxCalls: 1 };
+  assert.throws(() => new ApiBudget(dir, restricted));
+  let calls = 0;
+  const budget = new ApiBudget(dir, restricted, async () => { calls++; return response(); }, bounds);
+  await budget.request('https://api.openai.com/v1/responses', { body }, {});
+  const resumed = new ApiBudget(dir, restricted, async () => { calls++; return response(); }, bounds);
+  await assert.rejects(resumed.request('https://api.openai.com/v1/responses', { body }, {}), BudgetStop);
+  assert.equal(calls, 1);
+  assert.equal(resumed.total(), budget.total());
+});
+
+test('non-reasoning models can omit reasoning only under an explicit per-model contract', async () => {
+  const directory = setup();
+  let calls = 0;
+  const settings = { ...protocol, reasoning_by_model: { 'test-model': null } };
+  const budget = new ApiBudget(directory, settings, async () => { calls++; return response(); });
+  await assert.rejects(budget.request('https://api.openai.com/v1/responses', { body }, {}));
+  const { reasoning, ...legacy } = JSON.parse(body);
+  await budget.request('https://api.openai.com/v1/responses', { body: JSON.stringify(legacy) }, {});
+  assert.equal(calls, 1);
+  const original = new ApiBudget(setup(), protocol, async () => { calls++; return response(); });
+  await assert.rejects(original.request('https://api.openai.com/v1/responses', { body: JSON.stringify(legacy) }, {}));
+  assert.equal(calls, 1);
+});
+
+test('an unapproved response model cannot be returned as a valid classifier result', async () => {
+  const dir = setup();
+  const budget = new ApiBudget(dir, protocol, async () => Response.json({ id: 'synthetic-response',
+    model: 'unapproved-snapshot', usage: { input_tokens: 1000, output_tokens: 200 }, output: [] }));
+  await assert.rejects(budget.request('https://api.openai.com/v1/responses', { body }, {}),
+    error => error instanceof BudgetStop && error.code === 'UNEXPECTED_RESPONSE_MODEL');
+  assert.equal(budget.stopped, true);
+  assert.equal(budget.calls, 1);
+  assert.equal(lines(budget.file).at(-1).protocol_violation, 'UNEXPECTED_RESPONSE_MODEL');
+  assert.ok(budget.total() > 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'api_responses/1.json'))).model, 'unapproved-snapshot');
+});

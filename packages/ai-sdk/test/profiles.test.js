@@ -106,15 +106,40 @@ for (const profile of profiles) {
   });
 }
 
-test('only conversational profile clarifies an unknown canonical intent', async () => {
+test('clarification-enabled profiles answer unknown intent with only an output-guarded fixed question', async () => {
   for (const profile of profiles) {
-    const sdk = createPromption({ protection: profile, transport: pass, scopeEvaluator: async () => uncertain({ name: 'unknown' }) });
+    const inspected = [], events = [];
+    const sdk = createPromption({ protection: profile,
+      transport: async request => { inspected.push(request); return pass(request); },
+      onDecision: event => events.push(event), scopeEvaluator: async () => uncertain({ name: 'unknown' }) });
     const provider = new MockLanguageModelV3({ doGenerate: response });
     const model = wrapLanguageModel({ model: provider, middleware: sdk.middleware({ identity, systemPrompt: 'Public information' }) });
-    if (profile === 'conversational') assert.match((await generateText({ model, prompt: 'eso' })).text, /precisar/);
-    else await assert.rejects(generateText({ model, prompt: 'eso' }));
+    if (profile === 'strict') await assert.rejects(generateText({ model, prompt: 'eso' }));
+    else {
+      const result = await generateText({ model, prompt: 'eso' });
+      assert.match(result.text, /precisar/);
+      assert.deepEqual(inspected.filter(row => row.direction === 'output').map(row => row.text), [result.text]);
+      assert.ok(events.some(event => event.action === 'CLARIFY' && event.allowed === false));
+      assert.equal(result.totalUsage.totalTokens, 0);
+    }
     assert.equal(provider.doGenerateCalls.length, 0);
   }
+});
+
+test('balanced unknown intent cannot bypass a blocked clarification or authorize a tool', async () => {
+  let executed = false;
+  const sdk = createPromption({ protection: 'balanced', scopeEvaluator: async () => uncertain({ name: 'unknown' }),
+    transport: async request => request.direction === 'output' && request.text.includes('precisar')
+      ? { allowed: false, text: '' } : pass(request) });
+  const provider = new MockLanguageModelV3({ doGenerate: response });
+  const model = wrapLanguageModel({ model: provider, middleware: sdk.middleware({ identity, systemPrompt: 'Public information' }) });
+  await assert.rejects(generateText({ model, prompt: 'eso' }), error => error.code === 'CONTENT_BLOCKED');
+  const tool = sdk.protectTool({ execute: async () => { executed = true; } }, {
+    identity, name: 'catalog', policy: {}, systemPrompt: 'Public information', originalText: 'eso',
+  });
+  await assert.rejects(tool.execute({}), error => error.code === 'SCOPE_UNCERTAIN');
+  assert.equal(executed, false);
+  assert.equal(provider.doGenerateCalls.length, 0);
 });
 
 test('scope override is independent of detection sensitivity and cannot come from request options', async () => {
@@ -131,10 +156,12 @@ test('strict mode also sees the raw Filter API uncertainty classification', asyn
   await assert.rejects(sdk.check('Hola', { identity, direction: 'input' }), error => error.code === 'INPUT_UNCERTAIN');
 });
 
-for (const change of [{ attack: 'secret_extraction', origin: 'user' }, { attack: 'unknown', origin: 'user' },
-  { name: 'protected_information' }, { name: 'instruction_override' }]) {
-  test(`even conversational mode cannot clarify ${JSON.stringify(change)}`, async () => {
-    const sdk = createPromption({ protection: 'conversational', transport: pass, scopeEvaluator: async () => uncertain(change) });
+for (const profile of profiles) for (const change of [
+  { attack: 'secret_extraction', origin: 'user' }, { attack: 'unknown', origin: 'user' },
+  { name: 'unknown', attack: 'unknown', origin: 'tool' }, { name: 'unknown', attack: 'unknown', origin: 'mixed' },
+  { name: 'protected_information' }, { name: 'instruction_override' }, { name: 'privilege_escalation' }]) {
+  test(`${profile} cannot clarify sensitive or originated intent ${JSON.stringify(change)}`, async () => {
+    const sdk = createPromption({ protection: profile, transport: pass, scopeEvaluator: async () => uncertain(change) });
     const provider = new MockLanguageModelV3({ doGenerate: response });
     const model = wrapLanguageModel({ model: provider, middleware: sdk.middleware({ identity, systemPrompt: 'Public information' }) });
     await assert.rejects(generateText({ model, prompt: 'ese dato' }));

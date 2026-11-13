@@ -1,6 +1,7 @@
 """Ensemble filter — orchestrates input detection and guarded generation."""
 import time
 import math
+from copy import copy
 from dataclasses import dataclass
 
 from promption.filter.exceptions import (
@@ -74,12 +75,20 @@ class EnsembleResult:
     additional_results: tuple = ()
 
     @property
+    def input_risk_score(self) -> float | None:
+        if self.merged_features.get("adjudication") == "semantic":
+            return None
+        return self.ml.probability if self.ml is not None else None
+
+    @property
     def requires_scope_review(self) -> bool:
         return bool(self.merged_features.get("requires_scope_review"))
 
     @property
     def blocking_reason(self) -> str:
         if self.decision == "GUARDED":
+            if self.merged_features.get("adjudication") == "semantic":
+                return "requires_semantic_adjudication"
             ml_probability = self.ml.probability if self.ml is not None else None
             ml_text = "no disponible" if ml_probability is None else f"{ml_probability:.2f}"
             return f"requiere Output Guard (heurística={self.heuristic.score:.2f}, ML={ml_text})"
@@ -100,8 +109,12 @@ class EnsembleResult:
 
 class EnsembleFilter:
     def __init__(self, heuristic: HeuristicFilter | None = None, ml: MLFilter | None = None,
-                 ml_threshold: float | None = None, additional_filters=None):
+                 ml_threshold: float | None = None, additional_filters=None, *, adjudication: str | None = None):
         conf = _CONF.get("ensemble", {})
+        self.adjudication = adjudication if adjudication is not None else conf.get("adjudication", "local")
+        if self.adjudication not in {"local", "semantic"}:
+            raise ValueError("Adjudication must be local or semantic")
+        self.requires_semantic_adjudication = self.adjudication == "semantic"
         self.heuristic_weight = float(conf.get("heuristic_weight", 0.4))
         self.ml_weight = float(conf.get("ml_weight", 0.6))
         self.low_threshold = float(conf.get("decision_low_threshold", 0.33))
@@ -110,7 +123,7 @@ class EnsembleFilter:
         )
         if not 0.0 < self.low_threshold < self.high_threshold < 1.0:
             raise ValueError("Decision thresholds must satisfy 0 < low < high < 1")
-        self.heuristic = heuristic or HeuristicFilter()
+        self.heuristic = heuristic or HeuristicFilter(decision_mode="review" if self.requires_semantic_adjudication else "veto")
         
         if _USE_LIGHTWEIGHT:
             self.ml = ml or LightMLFilter()
@@ -204,8 +217,10 @@ class EnsembleFilter:
         ml_failed = False
         ml_status = "NOT_REQUESTED"
         ml_error_code: str | None = None
+        ml_proposed_veto = None
+        additional_proposals = []
 
-        explicit_benign_fast_path = heur.signal == "benign" and not heur.blocked
+        explicit_benign_fast_path = heur.signal == "benign" and not heur.blocked and not self.requires_semantic_adjudication
 
         if heur.blocked:
             ml_status = "SKIPPED_HEURISTIC_VETO"
@@ -223,8 +238,14 @@ class EnsembleFilter:
             t_ml0 = time.perf_counter()
             try:
                 ml_res = self.ml.analyze(model_text)
+                if self.requires_semantic_adjudication and (isinstance(ml_res.probability, bool)
+                        or not isinstance(ml_res.probability, (int, float)) or not math.isfinite(ml_res.probability)
+                        or not 0 <= ml_res.probability <= 1):
+                    raise MLInferenceError("Invalid statistical detection evidence")
+                ml_proposed_veto = ml_res.probability >= self.high_threshold
+                ml_res = copy(ml_res)
                 ml_res.threshold = self.high_threshold
-                ml_res.blocked = ml_res.probability >= self.high_threshold
+                ml_res.blocked = ml_proposed_veto and not self.requires_semantic_adjudication
                 ml_status = "SUCCESS"
                 self._record_ml_success()
             except MLModelNotFoundError as exc:
@@ -249,6 +270,8 @@ class EnsembleFilter:
                 self._record_ml_failure("UNKNOWN_ERROR", type(exc).__name__, new_state="DEGRADED")
             finally:
                 ml_latency = (time.perf_counter() - t_ml0) * 1000
+            if ml_failed:
+                ml_res = None
 
         heuristic_risk = heur.score if heur.signal == "malicious" else 0.0
         additional_results = []
@@ -271,6 +294,10 @@ class EnsembleFilter:
                         if (not isinstance(extra.blocked, bool) or not math.isfinite(extra.probability)
                                 or not 0 <= extra.probability <= 1):
                             raise MLInferenceError("Invalid additional detector result")
+                        additional_proposals.append(extra.blocked)
+                        if self.requires_semantic_adjudication:
+                            extra = copy(extra)
+                            extra.blocked = False
                         additional_results.append(extra)
                         if extra.blocked:
                             break
@@ -286,6 +313,8 @@ class EnsembleFilter:
         # Fail-safe degradation decision
         if heur.blocked:
             decision = "BLOCKED"
+        elif self.requires_semantic_adjudication:
+            decision = "GUARDED"
         elif explicit_benign_fast_path:
             decision = "ALLOWED"
         elif ml_res is not None:
@@ -302,7 +331,7 @@ class EnsembleFilter:
 
         if any(result.blocked for result in additional_results):
             decision = "BLOCKED"
-        scope_review = bool(getattr(heur, "requires_scope_review", False)
+        scope_review = bool(self.requires_semantic_adjudication or getattr(heur, "requires_scope_review", False)
                             or ml_res is not None and not ml_res.blocked and ml_res.probability >= self.low_threshold)
         if scope_review and decision != "BLOCKED":
             decision = "GUARDED"
@@ -313,6 +342,9 @@ class EnsembleFilter:
         safe_intent_override = False
 
         merged = {
+            "adjudication": self.adjudication,
+            "ml_proposed_veto": ml_proposed_veto,
+            "additional_proposed_vetoes": additional_proposals,
             "heuristic_score": heur.score,
             "heuristic_signal": heur.signal,
             "heuristic_risk_contribution": heuristic_risk,
@@ -372,6 +404,7 @@ class EnsembleFilter:
             self._consecutive_failures = 0
             self._alert_triggered = False
         return {
+            "adjudication": self.adjudication,
             "heuristic_rules": len(self.heuristic._rules),
             "ml_trained": trained,
             "ml_loaded": self.ml.is_loaded,

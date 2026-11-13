@@ -68,7 +68,7 @@ export function createFilterApiTransport(config) {
       throw new PromptionError("TENANT_MISMATCH", { status: 503, direction });
     }
     if (direction === "input") {
-      if (['requires_scope_review', 'requires_output_guard'].some(key => result[key] !== undefined && typeof result[key] !== 'boolean')
+      if (['requires_scope_review', 'requires_output_guard', 'requires_context_intent'].some(key => result[key] !== undefined && typeof result[key] !== 'boolean')
           || ['requires_scope_review', 'requires_output_guard'].some(key => result.layers?.conversation?.[key] !== undefined
             && typeof result.layers.conversation[key] !== 'boolean')) {
         throw new PromptionError('INVALID_GUARD_RESPONSE', { status: 503, direction });
@@ -87,6 +87,7 @@ export function createFilterApiTransport(config) {
         text: typeof result.sanitized === "string" ? result.sanitized : text,
         action: result.decision, requiresOutputGuard: result.requires_output_guard === true || result.classification === 'UNCERTAIN',
         requiresScopeReview: result.requires_scope_review === true || result.layers?.conversation?.requires_scope_review === true,
+        requiresContextIntent: result.requires_context_intent === true,
         ...(result.assessments && Object.keys(result.assessments).length ? { assessments: result.assessments } : {}),
         ...(result.layers?.conversation ? { conversation: result.layers.conversation } : {}) };
     }
@@ -108,7 +109,7 @@ export function createGuardEndpointTransport(config) {
       ...(direction === "input" && messages?.length ? { messages } : {}),
       ...(direction === "input" && isolateHistory ? { isolate_history: true } : {}),
     }, { "X-Chat-Service-Token": config.token }, config, signal);
-    if (['requires_scope_review', 'requires_output_guard'].some(key => result[key] !== undefined && typeof result[key] !== 'boolean')) {
+    if (['requires_scope_review', 'requires_output_guard', 'requires_context_intent'].some(key => result[key] !== undefined && typeof result[key] !== 'boolean')) {
       throw new PromptionError('INVALID_GUARD_RESPONSE', { status: 503, direction });
     }
     if (direction === "input" && messages?.length && result.allowed
@@ -116,6 +117,7 @@ export function createGuardEndpointTransport(config) {
       throw new PromptionError("CONVERSATION_NOT_CHECKED", { status: 503, direction });
     }
     return { ...result, ...riskScore(result, direction), requiresScopeReview: result.requires_scope_review === true,
+      requiresContextIntent: result.requires_context_intent === true,
       requiresOutputGuard: result.requires_output_guard === true };
   };
 }

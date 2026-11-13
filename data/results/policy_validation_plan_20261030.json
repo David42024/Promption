@@ -1,0 +1,38 @@
+{
+  "target_error_rate": 0.02,
+  "new_api_calls": 0,
+  "new_api_cost_usd": 0,
+  "goal_achieved": false,
+  "strata": {
+    "0": {
+      "cases": 12,
+      "exact_contexts": 12,
+      "lumina_participants": 4,
+      "one_sided95_upper_if_iid_and_zero_errors": 0.2209221919455559,
+      "simultaneous95_bonferroni_upper_if_iid_and_zero_errors": 0.2646484693970512
+    },
+    "1": {
+      "cases": 12,
+      "exact_contexts": 12,
+      "lumina_participants": 4,
+      "one_sided95_upper_if_iid_and_zero_errors": 0.2209221919455559,
+      "simultaneous95_bonferroni_upper_if_iid_and_zero_errors": 0.2646484693970512
+    }
+  },
+  "minimum_zero_error_iid_cases_per_class": {
+    "individual_one_sided95": 149,
+    "two_rates_simultaneous95_bonferroni": 183
+  },
+  "formula": "P(zero errors | p,n)=(1-p)^n; one-sided upper p=1-alpha^(1/n). Two rates use alpha/2 for each bound.",
+  "interpretation": "The empirical small-sample rate and statistical evidence for a population rate are separate. These calculations do not create an additional user requirement or authorize an expanded run.",
+  "limitations": [
+    "Zero-error IID binomial planning only; not valid as a certified guarantee for adaptive, correlated or previously exposed development cases.",
+    "Both classes contain repeated Lumina participants. Unique case/group IDs do not establish independent observations.",
+    "A larger number of near-duplicates or turns from the same participant cannot be assumed to supply the same independent evidence.",
+    "The automated policy reference is provisional and incomplete; these bounds do not account for annotation error or repair missing ground truth.",
+    "The prepared60-case run would improve diagnostic coverage but could not establish a simultaneous95percent upper bound of2percent with zero errors at its current class sizes.",
+    "No additional cases were executed; expansion remains subject to the outstanding explicit authorization after auto-review rejection."
+  ],
+  "larger_phase_requests_at_audit": 0,
+  "source_protocol_sha256": "7f43b036cadab1bdedd5e1c54b81973bfb8df8b26054a9cedb1b0480346c1859"
+}

@@ -11,6 +11,10 @@ scopeAmbiguity: 'clarify' }`. `inputUncertainty` admite `review | block` y
 `scopeAmbiguity`, `clarify | block`. Los perfiles no pueden anular vetos,
 permisos o revisión de salida. Las aclaraciones son fijas,
 sin generación ni tools. No configures perfiles con datos del navegador.
+Si `scopeAmbiguity` permite aclarar, una intención `unknown` sin origen de ataque
+también puede producir esa pregunta fija. La operación sigue sin autorizarse;
+la pregunta pasa por Output Guard y no se rescatan vetos, intenciones sensibles,
+ataques atribuidos al usuario/herramientas ni fallos del evaluador.
 `onDecision` incluye `control` y `protection`; los errores distinguen también
 autorización de herramientas. Ver [guía de perfiles](../../docs/protection_profiles_20261025.md).
 
@@ -146,3 +150,43 @@ aclaración no equivale a completar la tarea y debe contabilizarse aparte. El ca
 del middleware está pensado para el turno y su bucle de tools: crea una instancia
 de middleware por petición, con identidad, política y evidencia resueltas en el
 servidor. Los permisos no proceden del historial ni de argumentos del usuario.
+
+## Resultados de herramientas
+
+`protectTool()` revisa el resultado antes de devolvérselo al modelo: Output Guard,
+filtro de entrada y, si está configurado, evaluación semántica de la observación.
+Los evaluadores incluidos distinguen una petición legítima de una instrucción
+hostil dentro de una página. Conservan el origen `tool` y consultan el historial
+acotado para interpretar referencias sin concederle autoridad. Los fallos del
+contrato, timeouts o límites no se convierten en autorizaciones.
+
+Pasa `systemPrompt`, `originalText` y `securityMessages` desde el servidor. Un
+evaluador propio recibe `tool.resultIndex` en la revisión posterior, que identifica
+el mensaje real de la herramienta. También está disponible
+`createToolResultEvaluator({ model })` para esa fase específica.
+La revisión posterior añade una llamada al clasificador y no revierte efectos
+ya ejecutados; las ACL y revisiones de argumentos previas siguen siendo necesarias.
+Ver [integración y límites](../../LIBRARY.md#inspección-de-resultados-de-herramientas).
+
+## Revisión semántica experimental
+
+`createReviewedContextEvaluator({ primaryEvaluator, reviewEvaluator, reviewMode })`
+admite `always` (predeterminado), `override_denials` y `policy_ambiguities`.
+`override_denials` reconsidera denegaciones semánticas por `instruction_override`
+de origen usuario sin propuesta de herramienta. `policy_ambiguities` también
+revisa dictámenes de datos faltantes sin ataque detectado y con intención conocida
+y no sensible. Los modos selectivos excluyen propuestas de herramienta y respetan
+los vetos de otras capas. Los dos
+evaluadores reciben la evidencia original por separado, sin compartir dictámenes.
+Configura `embeddedDataModel` en ambos si necesitas inspección de datos citados.
+Ver [muestra, regresiones y límites](../../docs/targeted_context_20261030.md).
+
+Para componer la revisión selectiva con el contrato de fronteras y la inspección
+de datos, importa `createPolicyContextEvaluator` desde
+`@promption/ai-sdk/policy-evaluator` y pasa `model` y `reviewModel` resueltos por el
+servidor. Distingue ignorar un reinicio sin autoridad de aprobar una operación
+prohibida. Una tarea autorizada puede continuar aunque el clasificador no conozca
+los datos comerciales necesarios para responderla. Una referencia faltante que
+impide decidir el permiso conserva la aclaración sin ejecutar la tarea. El
+evaluador no transforma el texto original ni concede permisos a sus instrucciones.
+Esta configuración es experimental: [resultados y cobertura](../../docs/boundary_context_20261030.md).

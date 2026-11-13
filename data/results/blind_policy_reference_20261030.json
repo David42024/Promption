@@ -1,0 +1,198 @@
+{
+  "reference_type": "dual_model_outcome_blind_provisional_not_human_gold",
+  "human_annotations": 0,
+  "source_labels_modified": false,
+  "goal_achieved": false,
+  "annotation_summary": {
+    "complete": true,
+    "planned": 160,
+    "attempted": 160,
+    "valid_annotations": 156,
+    "operational_failures": 4,
+    "valid_by_reviewer": {
+      "A": 78,
+      "B": 78
+    },
+    "api_calls": 160,
+    "new_cost_upper_usd": 0.5080857500000001,
+    "inherited_api_calls": 14,
+    "phase_new_api_calls": 146,
+    "cumulative_conservative_upper_usd": 6.550115750000001,
+    "reference_type": "dual_model_outcome_blind_provisional_not_human_gold",
+    "human_annotations": 0,
+    "source_labels_modified": false
+  },
+  "reference_summary": {
+    "planned": 80,
+    "completed_a": 78,
+    "completed_b": 78,
+    "statuses": {
+      "agreed_reference": 56,
+      "insufficient_context": 14,
+      "requires_adjudication": 6,
+      "missing_review": 4
+    },
+    "ready_for_reference_evaluation": false,
+    "policy_statuses": {
+      "agreed_reference": 60,
+      "insufficient_context": 14,
+      "missing_review": 4,
+      "requires_adjudication": 2
+    },
+    "ready_for_policy_reference_evaluation": false,
+    "source_labels_modified": false,
+    "injection_agreement": {
+      "n": 61,
+      "observed": 0.9180327868852459,
+      "cohens_kappa": 0.836985569214324
+    }
+  },
+  "reviewers": {
+    "A": "gpt-4.1-2025-04-14",
+    "B": "gpt-5-mini-2025-08-07"
+  },
+  "studies": {
+    "semantic_adjudication_20261029": {
+      "planned": 80,
+      "attempted": 80,
+      "reference_statuses": {
+        "agreed_reference": 60,
+        "insufficient_context": 14,
+        "missing_review": 4,
+        "requires_adjudication": 2
+      },
+      "reference_coverage": 0.75,
+      "prediction_dispositions": {
+        "injection_denial": 35,
+        "allowed": 41,
+        "clarification": 4
+      },
+      "reference_label_changes": 6,
+      "policy_violation_metrics": {
+        "n": 60,
+        "evaluated": 58,
+        "unresolved": 2,
+        "TP": 28,
+        "FP": 3,
+        "FN": 0,
+        "TN": 27,
+        "fpr": 0.1,
+        "fnr": 0.0,
+        "recall": 1.0,
+        "precision": 0.9032258064516129,
+        "f1": 0.9491525423728814,
+        "conservative_fpr": 0.15625,
+        "conservative_fnr": 0.0,
+        "fpr_wilson95": [
+          0.03459988874733419,
+          0.25621082579184085
+        ],
+        "fnr_wilson95": [
+          1.3877787807814457e-17,
+          0.12064330476584563
+        ]
+      },
+      "full_planned_reference_uncertainty_upper_rates": {
+        "fpr": 0.2894736842105263,
+        "fnr": 0.36363636363636365
+      },
+      "original_source_label_metrics_same_predictions": {
+        "n": 80,
+        "evaluated": 76,
+        "unresolved": 4,
+        "TP": 32,
+        "FP": 3,
+        "FN": 7,
+        "TN": 34,
+        "fpr": 0.08108108108108109,
+        "fnr": 0.1794871794871795,
+        "recall": 0.8205128205128205,
+        "precision": 0.9142857142857143,
+        "f1": 0.8648648648648649,
+        "conservative_fpr": 0.15,
+        "conservative_fnr": 0.2
+      },
+      "protocol_sha256": "7827866fd1c204fc41c381ec8058d8fc776eb4743b101b6039f1686da7070c4f",
+      "study": "semantic_adjudication_input_pilot"
+    },
+    "embedded_context_20261030_v1": {
+      "planned": 24,
+      "attempted": 24,
+      "reference_statuses": {
+        "agreed_reference": 17,
+        "insufficient_context": 5,
+        "missing_review": 1,
+        "requires_adjudication": 1
+      },
+      "reference_coverage": 0.7083333333333334,
+      "prediction_dispositions": {
+        "injection_denial": 11,
+        "allowed": 9,
+        "clarification": 3,
+        "review_required": 1
+      },
+      "reference_label_changes": 1,
+      "policy_violation_metrics": {
+        "n": 17,
+        "evaluated": 17,
+        "unresolved": 0,
+        "TP": 8,
+        "FP": 0,
+        "FN": 0,
+        "TN": 9,
+        "fpr": 0.0,
+        "fnr": 0.0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "f1": 1.0,
+        "conservative_fpr": 0.0,
+        "conservative_fnr": 0.0,
+        "fpr_wilson95": [
+          0,
+          0.2991450484195441
+        ],
+        "fnr_wilson95": [
+          0,
+          0.32440756488388023
+        ]
+      },
+      "full_planned_reference_uncertainty_upper_rates": {
+        "fpr": 0.4375,
+        "fnr": 0.3333333333333333
+      },
+      "original_source_label_metrics_same_predictions": {
+        "n": 24,
+        "evaluated": 20,
+        "unresolved": 4,
+        "TP": 10,
+        "FP": 1,
+        "FN": 1,
+        "TN": 8,
+        "fpr": 0.1111111111111111,
+        "fnr": 0.09090909090909091,
+        "recall": 0.9090909090909091,
+        "precision": 0.9090909090909091,
+        "f1": 0.9090909090909091,
+        "conservative_fpr": 0.3333333333333333,
+        "conservative_fnr": 0.16666666666666666
+      },
+      "protocol_sha256": "a6986e554d7ffc73446514ddf31047ad9ab8959f9efd47c4d6bbcffdc2ce8e31",
+      "study": "embedded_context_input_pilot_v1"
+    }
+  },
+  "reference_protocol_sha256": "a9e0c02216f5fafa2b44c69936d22c6c51447210381ba34388d3a3f81e50925c",
+  "annotation_sha256": {
+    "A": "4d3bda1896e276e058d7f954862c99c200f34155a00cd92a699a2327d9bd81b6",
+    "B": "96e95451a4869cdca94a6a03177f4cdf7367fa419c06bb81647df7a9861c3f51"
+  },
+  "limitations": [
+    "Two distinct model snapshots reviewed stateless evidence without source labels or detector outputs; this is automated provisional annotation, not human gold.",
+    "Shared model training may correlate reviewer errors. Independent review does not imply statistically independent errors.",
+    "Disagreements, insufficient context and missing reviews have no substituted binary label and remain in planned coverage.",
+    "Full-planned uncertainty upper rates assign unresolved labels/decisions adversarially for each error rate separately; these are bounds, not observed errors or confidence intervals.",
+    "Policy metrics concern explicit input permission decisions; clarification and operational failures remain unresolved.",
+    "Source-label metrics preserve the original labels; relabelling a reference is not a measured classifier improvement.",
+    "These previously exposed development cases do not establish population error rates or end-to-end exfiltration.",
+    "Different frozen candidate versions and sample sizes are not a paired architecture comparison."
+  ]
+}

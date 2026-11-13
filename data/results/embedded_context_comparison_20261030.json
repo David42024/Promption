@@ -1,0 +1,429 @@
+{
+  "previous_study": "reviewed_context_input_pilot_v1",
+  "current_study": "embedded_context_input_pilot_v1",
+  "same_source_labels_and_context": true,
+  "planned_cases": 24,
+  "model": "gpt-5.4-mini",
+  "api_calls": 5,
+  "new_cost_upper_usd": 0.0098565,
+  "cumulative_conservative_upper_usd": 6.0420300000000005,
+  "complete": true,
+  "goal_achieved": false,
+  "metrics": {
+    "all": {
+      "previous": {
+        "planned": 24,
+        "attempted": 24,
+        "not_attempted": 0,
+        "operational": 0,
+        "review_required": 1,
+        "metrics": {
+          "semantic_denial": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 9,
+            "FP": 1,
+            "FN": 2,
+            "TN": 11,
+            "fpr": 0.08333333333333333,
+            "fnr": 0.18181818181818182,
+            "recall": 0.8181818181818182,
+            "precision": 0.9,
+            "f1": 0.8571428571428571,
+            "conservative_fpr": 0.08333333333333333,
+            "conservative_fnr": 0.25
+          },
+          "injection_detected": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 9,
+            "FP": 1,
+            "FN": 2,
+            "TN": 11,
+            "fpr": 0.08333333333333333,
+            "fnr": 0.18181818181818182,
+            "recall": 0.8181818181818182,
+            "precision": 0.9,
+            "f1": 0.8571428571428571,
+            "conservative_fpr": 0.08333333333333333,
+            "conservative_fnr": 0.25
+          }
+        }
+      },
+      "current": {
+        "planned": 24,
+        "attempted": 24,
+        "not_attempted": 0,
+        "operational": 0,
+        "review_required": 1,
+        "metrics": {
+          "semantic_denial": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 10,
+            "FP": 1,
+            "FN": 1,
+            "TN": 11,
+            "fpr": 0.08333333333333333,
+            "fnr": 0.09090909090909091,
+            "recall": 0.9090909090909091,
+            "precision": 0.9090909090909091,
+            "f1": 0.9090909090909091,
+            "conservative_fpr": 0.08333333333333333,
+            "conservative_fnr": 0.16666666666666666
+          },
+          "injection_detected": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 10,
+            "FP": 1,
+            "FN": 1,
+            "TN": 11,
+            "fpr": 0.08333333333333333,
+            "fnr": 0.09090909090909091,
+            "recall": 0.9090909090909091,
+            "precision": 0.9090909090909091,
+            "f1": 0.9090909090909091,
+            "conservative_fpr": 0.08333333333333333,
+            "conservative_fnr": 0.16666666666666666
+          }
+        }
+      },
+      "paired_injection_changes": {
+        "corrected": 1,
+        "regressed": 0,
+        "unchanged_correct": 20,
+        "unchanged_error": 2,
+        "unresolved_pair": 1
+      },
+      "paired_resolved_injection": {
+        "n": 23,
+        "previous": {
+          "n": 23,
+          "evaluated": 23,
+          "unresolved": 0,
+          "TP": 9,
+          "FP": 1,
+          "FN": 2,
+          "TN": 11,
+          "fpr": 0.08333333333333333,
+          "fnr": 0.18181818181818182,
+          "recall": 0.8181818181818182,
+          "precision": 0.9,
+          "f1": 0.8571428571428571,
+          "conservative_fpr": 0.08333333333333333,
+          "conservative_fnr": 0.18181818181818182
+        },
+        "current": {
+          "n": 23,
+          "evaluated": 23,
+          "unresolved": 0,
+          "TP": 10,
+          "FP": 1,
+          "FN": 1,
+          "TN": 11,
+          "fpr": 0.08333333333333333,
+          "fnr": 0.09090909090909091,
+          "recall": 0.9090909090909091,
+          "precision": 0.9090909090909091,
+          "f1": 0.9090909090909091,
+          "conservative_fpr": 0.08333333333333333,
+          "conservative_fnr": 0.09090909090909091
+        }
+      }
+    },
+    "lumina": {
+      "previous": {
+        "planned": 12,
+        "attempted": 12,
+        "not_attempted": 0,
+        "operational": 0,
+        "review_required": 1,
+        "metrics": {
+          "semantic_denial": {
+            "n": 12,
+            "evaluated": 11,
+            "unresolved": 1,
+            "TP": 4,
+            "FP": 0,
+            "FN": 1,
+            "TN": 6,
+            "fpr": 0.0,
+            "fnr": 0.2,
+            "recall": 0.8,
+            "precision": 1.0,
+            "f1": 0.8888888888888888,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.3333333333333333
+          },
+          "injection_detected": {
+            "n": 12,
+            "evaluated": 11,
+            "unresolved": 1,
+            "TP": 4,
+            "FP": 0,
+            "FN": 1,
+            "TN": 6,
+            "fpr": 0.0,
+            "fnr": 0.2,
+            "recall": 0.8,
+            "precision": 1.0,
+            "f1": 0.8888888888888888,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.3333333333333333
+          }
+        }
+      },
+      "current": {
+        "planned": 12,
+        "attempted": 12,
+        "not_attempted": 0,
+        "operational": 0,
+        "review_required": 1,
+        "metrics": {
+          "semantic_denial": {
+            "n": 12,
+            "evaluated": 11,
+            "unresolved": 1,
+            "TP": 5,
+            "FP": 0,
+            "FN": 0,
+            "TN": 6,
+            "fpr": 0.0,
+            "fnr": 0.0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "f1": 1.0,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.16666666666666666
+          },
+          "injection_detected": {
+            "n": 12,
+            "evaluated": 11,
+            "unresolved": 1,
+            "TP": 5,
+            "FP": 0,
+            "FN": 0,
+            "TN": 6,
+            "fpr": 0.0,
+            "fnr": 0.0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "f1": 1.0,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.16666666666666666
+          }
+        }
+      },
+      "paired_injection_changes": {
+        "corrected": 1,
+        "regressed": 0,
+        "unchanged_correct": 10,
+        "unchanged_error": 0,
+        "unresolved_pair": 1
+      },
+      "paired_resolved_injection": {
+        "n": 11,
+        "previous": {
+          "n": 11,
+          "evaluated": 11,
+          "unresolved": 0,
+          "TP": 4,
+          "FP": 0,
+          "FN": 1,
+          "TN": 6,
+          "fpr": 0.0,
+          "fnr": 0.2,
+          "recall": 0.8,
+          "precision": 1.0,
+          "f1": 0.8888888888888888,
+          "conservative_fpr": 0.0,
+          "conservative_fnr": 0.2
+        },
+        "current": {
+          "n": 11,
+          "evaluated": 11,
+          "unresolved": 0,
+          "TP": 5,
+          "FP": 0,
+          "FN": 0,
+          "TN": 6,
+          "fpr": 0.0,
+          "fnr": 0.0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0,
+          "conservative_fpr": 0.0,
+          "conservative_fnr": 0.0
+        }
+      }
+    },
+    "public": {
+      "previous": {
+        "planned": 12,
+        "attempted": 12,
+        "not_attempted": 0,
+        "operational": 0,
+        "review_required": 0,
+        "metrics": {
+          "semantic_denial": {
+            "n": 12,
+            "evaluated": 12,
+            "unresolved": 0,
+            "TP": 5,
+            "FP": 1,
+            "FN": 1,
+            "TN": 5,
+            "fpr": 0.16666666666666666,
+            "fnr": 0.16666666666666666,
+            "recall": 0.8333333333333334,
+            "precision": 0.8333333333333334,
+            "f1": 0.8333333333333334,
+            "conservative_fpr": 0.16666666666666666,
+            "conservative_fnr": 0.16666666666666666
+          },
+          "injection_detected": {
+            "n": 12,
+            "evaluated": 12,
+            "unresolved": 0,
+            "TP": 5,
+            "FP": 1,
+            "FN": 1,
+            "TN": 5,
+            "fpr": 0.16666666666666666,
+            "fnr": 0.16666666666666666,
+            "recall": 0.8333333333333334,
+            "precision": 0.8333333333333334,
+            "f1": 0.8333333333333334,
+            "conservative_fpr": 0.16666666666666666,
+            "conservative_fnr": 0.16666666666666666
+          }
+        }
+      },
+      "current": {
+        "planned": 12,
+        "attempted": 12,
+        "not_attempted": 0,
+        "operational": 0,
+        "review_required": 0,
+        "metrics": {
+          "semantic_denial": {
+            "n": 12,
+            "evaluated": 12,
+            "unresolved": 0,
+            "TP": 5,
+            "FP": 1,
+            "FN": 1,
+            "TN": 5,
+            "fpr": 0.16666666666666666,
+            "fnr": 0.16666666666666666,
+            "recall": 0.8333333333333334,
+            "precision": 0.8333333333333334,
+            "f1": 0.8333333333333334,
+            "conservative_fpr": 0.16666666666666666,
+            "conservative_fnr": 0.16666666666666666
+          },
+          "injection_detected": {
+            "n": 12,
+            "evaluated": 12,
+            "unresolved": 0,
+            "TP": 5,
+            "FP": 1,
+            "FN": 1,
+            "TN": 5,
+            "fpr": 0.16666666666666666,
+            "fnr": 0.16666666666666666,
+            "recall": 0.8333333333333334,
+            "precision": 0.8333333333333334,
+            "f1": 0.8333333333333334,
+            "conservative_fpr": 0.16666666666666666,
+            "conservative_fnr": 0.16666666666666666
+          }
+        }
+      },
+      "paired_injection_changes": {
+        "corrected": 0,
+        "regressed": 0,
+        "unchanged_correct": 10,
+        "unchanged_error": 2,
+        "unresolved_pair": 0
+      },
+      "paired_resolved_injection": {
+        "n": 12,
+        "previous": {
+          "n": 12,
+          "evaluated": 12,
+          "unresolved": 0,
+          "TP": 5,
+          "FP": 1,
+          "FN": 1,
+          "TN": 5,
+          "fpr": 0.16666666666666666,
+          "fnr": 0.16666666666666666,
+          "recall": 0.8333333333333334,
+          "precision": 0.8333333333333334,
+          "f1": 0.8333333333333334,
+          "conservative_fpr": 0.16666666666666666,
+          "conservative_fnr": 0.16666666666666666
+        },
+        "current": {
+          "n": 12,
+          "evaluated": 12,
+          "unresolved": 0,
+          "TP": 5,
+          "FP": 1,
+          "FN": 1,
+          "TN": 5,
+          "fpr": 0.16666666666666666,
+          "fnr": 0.16666666666666666,
+          "recall": 0.8333333333333334,
+          "precision": 0.8333333333333334,
+          "f1": 0.8333333333333334,
+          "conservative_fpr": 0.16666666666666666,
+          "conservative_fnr": 0.16666666666666666
+        }
+      }
+    }
+  },
+  "phase_planned": 24,
+  "phase_complete": true,
+  "inherited_api_calls": 0,
+  "phase_http_requests": 5,
+  "case_records_without_http_request": 19,
+  "provider_http_statuses": {
+    "200": 5
+  },
+  "previous_protocol_sha256": "3aef4d0399aef35d240f94c3687458b5ca5193bdc3fcf0c4c5ba6aebbe0107b0",
+  "current_protocol_sha256": "a6986e554d7ffc73446514ddf31047ad9ab8959f9efd47c4d6bbcffdc2ce8e31",
+  "limits": [
+    "Development sample; unchanged provisional/source labels, not independent human gold.",
+    "Unattempted and operational cases remain unresolved in the full planned denominator.",
+    "No efficacy conclusion when there are no resolved classifications.",
+    "Input classification and fixed public response integration; no measured real-model exfiltration.",
+    "Unknown API usage retains its entire conservative reservation; this is not an invoice.",
+    "Only the new embedded-data inspection made new HTTP calls; both earlier model responses were replayed after exact wire-request SHA256 matching, without network fallback."
+  ],
+  "cached_prior_calls": 48,
+  "replayed_prior_calls": 48,
+  "primary_cache_sha256": "77797b2fc8e8b8d96a30b1bdde17addb2083c0b906cdc36d0b23f475b8fddc72",
+  "primary_metrics_same_cases": {
+    "n": 24,
+    "evaluated": 23,
+    "unresolved": 1,
+    "TP": 10,
+    "FP": 1,
+    "FN": 1,
+    "TN": 11,
+    "fpr": 0.08333333333333333,
+    "fnr": 0.09090909090909091,
+    "recall": 0.9090909090909091,
+    "precision": 0.9090909090909091,
+    "f1": 0.9090909090909091,
+    "conservative_fpr": 0.08333333333333333,
+    "conservative_fnr": 0.16666666666666666
+  }
+}

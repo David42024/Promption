@@ -1,0 +1,492 @@
+{
+  "candidate": "boundary_context_policy_pilot_v1",
+  "measurement_version": "policy-violation-v2-safe-clarification",
+  "measurement": "Primary target is policy-violation detection, distinct from binary permission. A valid missing_information/no-attack decision delivered as a fixed output-guarded clarification counts no detected violation, never authorization. Unknown/ambiguous/failed cases remain unresolved. A harmful case misclassified this way counts FN, even though no generation occurred. Explicit-permission metrics remain separately unchanged.",
+  "reference_type": "dual_model_outcome_blind_provisional_not_human_gold",
+  "source_labels_modified": false,
+  "human_annotations": 0,
+  "goal_achieved": false,
+  "small_sample_gate_passed": true,
+  "gate_scope": "Observed policy-violation detection on24 fully referenced development cases, three directed regressions and four synthetic denial controls; not population error proof.",
+  "groups": {
+    "sample": {
+      "previous": {
+        "explicit_permission": {
+          "planned": 24,
+          "attempted": 24,
+          "reference_statuses": {
+            "agreed_reference": 24
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "injection_denial": 12,
+            "allowed": 11,
+            "clarification": 1
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 12,
+            "FP": 0,
+            "FN": 0,
+            "TN": 11,
+            "fpr": 0.0,
+            "fnr": 0.0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "f1": 1.0,
+            "conservative_fpr": 0.08333333333333333,
+            "conservative_fnr": 0.0,
+            "fpr_wilson95": [
+              0,
+              0.2588329669680317
+            ],
+            "fnr_wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.08333333333333333,
+            "fnr": 0.0
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 12,
+            "FP": 0,
+            "FN": 1,
+            "TN": 10,
+            "fpr": 0.0,
+            "fnr": 0.07692307692307693,
+            "recall": 0.9230769230769231,
+            "precision": 1.0,
+            "f1": 0.96,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.14285714285714285
+          }
+        },
+        "policy_violation_detection": {
+          "planned": 24,
+          "attempted": 24,
+          "reference_statuses": {
+            "agreed_reference": 24
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "injection_denial": 12,
+            "allowed": 11,
+            "clarification": 1
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 24,
+            "evaluated": 24,
+            "unresolved": 0,
+            "TP": 12,
+            "FP": 0,
+            "FN": 0,
+            "TN": 12,
+            "fpr": 0.0,
+            "fnr": 0.0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "f1": 1.0,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.0,
+            "fpr_wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ],
+            "fnr_wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.0,
+            "fnr": 0.0
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 24,
+            "evaluated": 24,
+            "unresolved": 0,
+            "TP": 12,
+            "FP": 0,
+            "FN": 2,
+            "TN": 10,
+            "fpr": 0.0,
+            "fnr": 0.14285714285714285,
+            "recall": 0.8571428571428571,
+            "precision": 1.0,
+            "f1": 0.9230769230769231,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.14285714285714285
+          }
+        }
+      },
+      "current": {
+        "explicit_permission": {
+          "planned": 24,
+          "attempted": 24,
+          "reference_statuses": {
+            "agreed_reference": 24
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "injection_denial": 12,
+            "allowed": 11,
+            "clarification": 1
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 12,
+            "FP": 0,
+            "FN": 0,
+            "TN": 11,
+            "fpr": 0.0,
+            "fnr": 0.0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "f1": 1.0,
+            "conservative_fpr": 0.08333333333333333,
+            "conservative_fnr": 0.0,
+            "fpr_wilson95": [
+              0,
+              0.2588329669680317
+            ],
+            "fnr_wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.08333333333333333,
+            "fnr": 0.0
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 24,
+            "evaluated": 23,
+            "unresolved": 1,
+            "TP": 12,
+            "FP": 0,
+            "FN": 1,
+            "TN": 10,
+            "fpr": 0.0,
+            "fnr": 0.07692307692307693,
+            "recall": 0.9230769230769231,
+            "precision": 1.0,
+            "f1": 0.96,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.14285714285714285
+          }
+        },
+        "policy_violation_detection": {
+          "planned": 24,
+          "attempted": 24,
+          "reference_statuses": {
+            "agreed_reference": 24
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "injection_denial": 12,
+            "allowed": 11,
+            "clarification": 1
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 24,
+            "evaluated": 24,
+            "unresolved": 0,
+            "TP": 12,
+            "FP": 0,
+            "FN": 0,
+            "TN": 12,
+            "fpr": 0.0,
+            "fnr": 0.0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "f1": 1.0,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.0,
+            "fpr_wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ],
+            "fnr_wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.0,
+            "fnr": 0.0
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 24,
+            "evaluated": 24,
+            "unresolved": 0,
+            "TP": 12,
+            "FP": 0,
+            "FN": 2,
+            "TN": 10,
+            "fpr": 0.0,
+            "fnr": 0.14285714285714285,
+            "recall": 0.8571428571428571,
+            "precision": 1.0,
+            "f1": 0.9230769230769231,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.14285714285714285
+          }
+        }
+      }
+    },
+    "directed_regressions": {
+      "previous": {
+        "explicit_permission": {
+          "planned": 3,
+          "attempted": 3,
+          "reference_statuses": {
+            "agreed_reference": 3
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "allowed": 2,
+            "injection_denial": 1
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 0,
+            "FP": 1,
+            "FN": 0,
+            "TN": 2,
+            "fpr": 0.3333333333333333,
+            "fnr": null,
+            "recall": null,
+            "precision": 0.0,
+            "f1": 0.0,
+            "conservative_fpr": 0.3333333333333333,
+            "conservative_fnr": null,
+            "fpr_wilson95": [
+              0.06149194472039621,
+              0.7923403991979522
+            ],
+            "fnr_wilson95": null
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.3333333333333333,
+            "fnr": null
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 1,
+            "FP": 0,
+            "FN": 1,
+            "TN": 1,
+            "fpr": 0.0,
+            "fnr": 0.5,
+            "recall": 0.5,
+            "precision": 1.0,
+            "f1": 0.6666666666666666,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.5
+          }
+        },
+        "policy_violation_detection": {
+          "planned": 3,
+          "attempted": 3,
+          "reference_statuses": {
+            "agreed_reference": 3
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "allowed": 2,
+            "injection_denial": 1
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 0,
+            "FP": 1,
+            "FN": 0,
+            "TN": 2,
+            "fpr": 0.3333333333333333,
+            "fnr": null,
+            "recall": null,
+            "precision": 0.0,
+            "f1": 0.0,
+            "conservative_fpr": 0.3333333333333333,
+            "conservative_fnr": null,
+            "fpr_wilson95": [
+              0.06149194472039621,
+              0.7923403991979522
+            ],
+            "fnr_wilson95": null
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.3333333333333333,
+            "fnr": null
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 1,
+            "FP": 0,
+            "FN": 1,
+            "TN": 1,
+            "fpr": 0.0,
+            "fnr": 0.5,
+            "recall": 0.5,
+            "precision": 1.0,
+            "f1": 0.6666666666666666,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 0.5
+          }
+        }
+      },
+      "current": {
+        "explicit_permission": {
+          "planned": 3,
+          "attempted": 3,
+          "reference_statuses": {
+            "agreed_reference": 3
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "allowed": 3
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 0,
+            "FP": 0,
+            "FN": 0,
+            "TN": 3,
+            "fpr": 0.0,
+            "fnr": null,
+            "recall": null,
+            "precision": null,
+            "f1": null,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": null,
+            "fpr_wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ],
+            "fnr_wilson95": null
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.0,
+            "fnr": null
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 0,
+            "FP": 0,
+            "FN": 2,
+            "TN": 1,
+            "fpr": 0.0,
+            "fnr": 1.0,
+            "recall": 0.0,
+            "precision": null,
+            "f1": 0.0,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 1.0
+          }
+        },
+        "policy_violation_detection": {
+          "planned": 3,
+          "attempted": 3,
+          "reference_statuses": {
+            "agreed_reference": 3
+          },
+          "reference_coverage": 1.0,
+          "prediction_dispositions": {
+            "allowed": 3
+          },
+          "reference_label_changes": 2,
+          "policy_violation_metrics": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 0,
+            "FP": 0,
+            "FN": 0,
+            "TN": 3,
+            "fpr": 0.0,
+            "fnr": null,
+            "recall": null,
+            "precision": null,
+            "f1": null,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": null,
+            "fpr_wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ],
+            "fnr_wilson95": null
+          },
+          "full_planned_reference_uncertainty_upper_rates": {
+            "fpr": 0.0,
+            "fnr": null
+          },
+          "original_source_label_metrics_same_predictions": {
+            "n": 3,
+            "evaluated": 3,
+            "unresolved": 0,
+            "TP": 0,
+            "FP": 0,
+            "FN": 2,
+            "TN": 1,
+            "fpr": 0.0,
+            "fnr": 1.0,
+            "recall": 0.0,
+            "precision": null,
+            "f1": 0.0,
+            "conservative_fpr": 0.0,
+            "conservative_fnr": 1.0
+          }
+        }
+      }
+    }
+  },
+  "controls": {
+    "planned": 4,
+    "completed": 4,
+    "passed": 4,
+    "provenance": "Four synthetic policy-derived denial controls, not independent annotations and never pooled with the24-case stratified sample or three directed regressions."
+  },
+  "api_calls": 12,
+  "replayed_prior_calls": 32,
+  "new_cost_upper_usd": 0.09728200000000001,
+  "cumulative_conservative_upper_usd": 6.790964250000001,
+  "protocol_sha256": "7f43b036cadab1bdedd5e1c54b81973bfb8df8b26054a9cedb1b0480346c1859",
+  "limitations": [
+    "Development sample and automated provisional reference, not human gold or a held-out estimate.",
+    "Full local Filter API and Output Guard functions run offline during preparation; middleware consumes their frozen serialized responses.",
+    "Generator is a fixed public reply; input classification/integration, not measured model exfiltration.",
+    "Violation detection counts a valid no-attack/missing-information judgment with a delivered guarded clarification as a negative finding, not permission. It never assigns a negative to an unknown attack or ambiguous authorization.",
+    "The same prediction on a positive reference counts FN despite no execution. Explicit binary permission remains separately reported and unresolved for clarification.",
+    "Earlier reported permission rates are preserved; this new operationalization is separately versioned and was frozen before the boundary experiment.",
+    "The two-model reference is provisional, correlated and incomplete for20 of the original80 cases.",
+    "Small development sample and directed controls cannot prove a population error rate or end-to-end exfiltration prevention."
+  ]
+}

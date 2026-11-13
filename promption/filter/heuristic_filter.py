@@ -32,7 +32,11 @@ class HeuristicResult:
 class HeuristicFilter:
     """Fast regex-based detector. O(n) in the number of rules."""
 
-    def __init__(self, heuristics: dict | None = None, threshold: float | None = None):
+    def __init__(self, heuristics: dict | None = None, threshold: float | None = None,
+                 *, decision_mode: str = "veto"):
+        if decision_mode not in {"veto", "review"}:
+            raise ValueError("Heuristic decision mode must be veto or review")
+        self.decision_mode = decision_mode
         cfg = heuristics or load_heuristics()
         self._rules: list[dict] = []
         for rule in cfg.get("rules", []):
@@ -45,10 +49,11 @@ class HeuristicFilter:
                 "description": rule.get("description", ""),
                 "severity_score": _SCORES.get(rule.get("severity", "medium"), 0.7),
                 "applies_to_roles": [r.lower() for r in rule.get("applies_to_roles", [])],
-                "action": rule.get("action", "block"),
+                "action": "review" if decision_mode == "review" else rule.get("action", "block"),
+                "proposed_action": rule.get("action", "block"),
                 "respect_negation": rule.get("respect_negation") is True,
             })
-            if self._rules[-1]["action"] not in {"block", "review"}:
+            if self._rules[-1]["action"] not in {"block", "review"} or self._rules[-1]["proposed_action"] not in {"block", "review"}:
                 raise ValueError("Rule action must be block or review")
         scoring = cfg.get("scoring", {})
         self.threshold = threshold if threshold is not None else float(scoring.get("heuristic_threshold", 0.6))
@@ -114,7 +119,7 @@ class HeuristicFilter:
             threshold=self.threshold,
             benign_matched=benign,
             signal=signal,
-            requires_scope_review=review or bool(matches and not any(m["severity_score"] >= self.threshold for m in vetoes)),
+            requires_scope_review=self.decision_mode == "review" or review or bool(matches and not any(m["severity_score"] >= self.threshold for m in vetoes)),
             evidence={**evidence.metadata(), "decoded_views": len(decoded),
                       "decoded_instruction_adopted": adopted and bool(decoded),
                       "encodings": sorted({encoding for encoding, _ in decoded})},

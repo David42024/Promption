@@ -33,6 +33,7 @@ class GuardDecision:
     requires_scope_review: bool = False
     assessments: dict | None = None
     input_risk_score: float | None = None
+    requires_context_intent: bool = False
 
     @property
     def control(self):
@@ -58,6 +59,7 @@ class GuardDecision:
                 "assessments": self.assessments or empty_assessments(),
                 "requires_scope_review": self.requires_scope_review,
                 "input_risk_score": self.input_risk_score,
+                "requires_context_intent": self.requires_context_intent,
                 **({"protection": self.protection} if self.protection is not None else {}),
                 **({"conversation": self.conversation} if self.conversation is not None else {})}
 
@@ -108,6 +110,10 @@ def input_guard_decision(text: str, result: Any, *, message_count: int = 0,
     conversation = conversation if isinstance(conversation, dict) else {}
     scope_flags = (_field(result, "requires_scope_review", False), conversation.get("requires_scope_review", False))
     scope_review = any(scope_flags)
+    context_intent = _field(result, "requires_context_intent", False)
+    if type(context_intent) is not bool:
+        return GuardDecision(False, "", "BLOCK", "invalid_filter_response", 503)
+    scope_review |= context_intent
     if any(not isinstance(flag, bool) for flag in scope_flags):
         decision = GuardDecision(False, "", "BLOCK", "invalid_filter_response", 503)
         scope_review = False
@@ -130,7 +136,7 @@ def input_guard_decision(text: str, result: Any, *, message_count: int = 0,
     state = "error" if decision.status >= 500 else "denied" if decision.reason == "malicious_input" else "uncertain" if decision.requires_output_guard else "allowed"
     assessments = assess(None, "injection", state, decision.reason or ("review_required" if state == "uncertain" else "no_attack_detected"), "input_filter")
     return replace(decision, protection=settings.to_dict(), assessments=assessments, requires_scope_review=scope_review,
-                   input_risk_score=risk_score)
+                   input_risk_score=risk_score, requires_context_intent=context_intent)
 
 
 def _apply_scope(decision, scope, protection, output_enabled):
@@ -145,7 +151,7 @@ def _apply_scope(decision, scope, protection, output_enabled):
                                  requires_output_guard=True, **common)
         return GuardDecision(False, "", "BLOCK", "out_of_scope" if scope.classification == "OUT_OF_SCOPE"
                              else scope.reason, scope.status, **common)
-    return replace(decision, requires_scope_review=False, **common)
+    return replace(decision, requires_scope_review=False, requires_context_intent=False, **common)
 
 
 class Promption:
@@ -203,7 +209,8 @@ class Promption:
             "blocked": _field(result, "blocked"), "decision": _field(result, "decision"),
             "requires_output_guard": _field(result, "requires_output_guard", False),
             "requires_scope_review": _field(result, "requires_scope_review", False),
-            "input_risk_score": _field(_field(result, "ml"), "probability"),
+            "requires_context_intent": getattr(self.input_filter, "requires_semantic_adjudication", False),
+            "input_risk_score": _field(result, "input_risk_score", _field(_field(result, "ml"), "probability")),
             "layers": {"conversation": conversation.metadata()} if conversation is not None else {},
         }, message_count=len(evidence or []), output_enabled=output_enabled, protection=self.protection)
         decision = replace(decision, assessments=merge_assessments(assessments, decision.assessments))
@@ -219,6 +226,9 @@ class Promption:
             try:
                 scope = self.scope_guard.check(text, system_prompt=system_prompt, identity=identity,
                     messages=evidence[-1:] if conversation and conversation.isolated_history else evidence)
+                if decision.requires_context_intent:
+                    from .scope import _context_decision
+                    scope = _context_decision(scope, evidence, .8)
             except Exception:
                 return replace(decision, allowed=False, text="", action="BLOCK", reason="scope_unavailable", status=503,
                     assessments=assess(decision.assessments, "scope", "error", "scope_unavailable", "scope_evaluator"))
@@ -338,6 +348,9 @@ class AsyncGuardPipeline:
                     assessments = decision.assessments
                     scope = await self.scope_guard.check(text, system_prompt=system_prompt,
                                                          identity=identity, messages=messages)
+                    if decision.requires_context_intent:
+                        from .scope import _context_decision
+                        scope = _context_decision(scope, messages, .8)
                     decision = _apply_scope(decision, scope, self.protection, output_enabled)
                 return decision
             result = await self.guard_output(text=text, identity=identity)

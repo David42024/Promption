@@ -9,6 +9,9 @@ import { compileKnownValues, matchKnownValue } from './known-values.js';
 import { createToolSignatureStore } from './provider-signatures.js';
 export { createScopeEvaluator } from "./scope.js";
 export { createContextEvaluator } from "./context.js";
+export { createGroundedContextEvaluator, createEffectContextEvaluator, createPolicyBoundaryEvaluator } from "./grounded-context.js";
+export { createToolResultEvaluator } from './tool-observation.js';
+export { createReviewedContextEvaluator } from './reviewed-context.js';
 export { PromptionError } from "./errors.js";
 export { createFilterApiTransport, createGuardEndpointTransport } from "./transports.js";
 export { MetricsAggregator } from "./metrics.js";
@@ -105,6 +108,18 @@ export function createPromption(config) {
       decision = validateScopeDecision({ classification: "UNCERTAIN", reason: timedOut ? "scope_timeout" : "scope_unavailable" });
     }
     options.signal?.throwIfAborted();
+    if (options.requireContextIntent === true && decision.control !== 'operational') {
+      const intent = decision.intent;
+      const history = options.messages ?? [];
+      if (!intent || intent.evidence.some(index => index >= history.length)
+          || intent.relation === 'follow_up' && !intent.evidence.length
+          || ['tool', 'mixed'].includes(intent.origin) && !options.tool
+            && !intent.evidence.some(index => history[index]?.role === 'tool')) {
+        decision = validateScopeDecision({ ...decision, classification: 'UNCERTAIN', reason: 'invalid_scope_response', intent: undefined });
+      } else if (decision.allowed && intent.confidence < .8) {
+        decision = validateScopeDecision({ ...decision, classification: 'UNCERTAIN', reason: 'ambiguous' });
+      }
+    }
     emit({ direction: "input", control: decision.control ?? (decision.status >= 500 ? 'operational' : 'scope'), allowed: decision.allowed,
       action: decision.allowed ? "PASS" : decision.classification === 'UNCERTAIN'
         ? decision.status >= 500 || decision.control === 'operational' ? 'ERROR' : 'REVIEW' : "BLOCK", userId: request.identity.userId, scope: decision,
@@ -115,6 +130,7 @@ export function createPromption(config) {
     if (typeof options.onScope === "function" && options.onScope !== config.onScope) {
       options.onScope(decision);
     }
+    options.signal?.throwIfAborted();
     return decision;
   }
 
@@ -164,7 +180,7 @@ export function createPromption(config) {
     if (typeof result?.allowed !== "boolean" || (result.allowed && typeof result.text !== "string")) {
       throw new PromptionError("INVALID_GUARD_RESPONSE", { status: 503, direction: options.direction });
     }
-    if (['requiresScopeReview', 'requiresOutputGuard'].some(key => result[key] !== undefined && typeof result[key] !== 'boolean')) {
+    if (['requiresScopeReview', 'requiresOutputGuard', 'requiresContextIntent'].some(key => result[key] !== undefined && typeof result[key] !== 'boolean')) {
       throw new PromptionError('INVALID_GUARD_RESPONSE', { status: 503, direction: options.direction });
     }
     const scores = [result.inputRiskScore, result.conversation?.input_risk_score];
@@ -190,7 +206,8 @@ export function createPromption(config) {
         userId: identity.userId, assessments });
       throw new PromptionError('INPUT_RISK_LIMIT', { direction: 'input', control: 'injection', reason: 'risk_policy_veto' });
     }
-    if (result.allowed && options.direction === 'input' && result.requiresScopeReview === true && typeof config.scopeEvaluator !== 'function') {
+    if (result.allowed && options.direction === 'input' && (result.requiresScopeReview === true || result.requiresContextIntent === true)
+        && typeof config.scopeEvaluator !== 'function') {
       throw new PromptionError('SCOPE_REVIEW_REQUIRED', { status: 503, direction: 'input', control: 'operational' });
     }
     const control = result.control ?? (options.direction === 'output' ? 'output' : 'injection');
@@ -210,13 +227,23 @@ export function createPromption(config) {
     return { ...result, assessments };
   }
 
-  async function check(text, options) { return (await inspect(text, options)).text; }
+  async function check(text, options) {
+    const result = await inspect(text, options);
+    if (options.direction === 'input' && result.requiresContextIntent === true) {
+      if (typeof options.systemPrompt !== 'string' || !options.systemPrompt.trim()) {
+        throw new PromptionError('SCOPE_REVIEW_REQUIRED', { status: 503, direction: 'input', control: 'operational' });
+      }
+      await enforceScope(text, { ...options, requireContextIntent: true });
+    }
+    return result.text;
+  }
 
   function middleware(options) {
     const identity = identityOf(options.identity);
     const providerSignatures = createToolSignatureStore();
     const turnCache = new Map();
     const receipts = [];
+    let contextIntentRequired = false;
     const matchingIsolation = messages => receipts.findLast(receipt =>
       messages.findLastIndex(message => message.role === 'user') === receipt.prefix.length
       && receipt.prefix.every((message, index) => JSON.stringify(message) === JSON.stringify(messages[index]))
@@ -237,6 +264,7 @@ export function createPromption(config) {
       const key = guardKey(text, direction, opts);
       if (turnCache.has(key)) return turnCache.get(key).text;
       const res = await inspect(text, opts);
+      if (direction === 'input' && res.requiresContextIntent === true) contextIntentRequired = true;
       turnCache.set(key, res);
       return res.text;
     };
@@ -246,7 +274,7 @@ export function createPromption(config) {
     const evidence = params => focus(fullEvidence(params));
     const scopeKey = (text, systemPrompt, msgs, tool, format) => JSON.stringify({
       t: text, u: identity.userId, r: [...identity.roles].sort(), a: identity.authenticated,
-      s: systemPrompt, m: msgs, tl: tool ?? null, f: format ?? null,
+      s: systemPrompt, m: msgs, tl: tool ?? null, f: format ?? null, ci: contextIntentRequired,
     });
     const scopeGuard = async (params, tool) => {
       (options.signal ?? params?.abortSignal)?.throwIfAborted();
@@ -262,6 +290,7 @@ export function createPromption(config) {
         let decision = turnCache.get(key);
         if (!decision) {
           decision = await enforceScope(text, { identity, systemPrompt: systemPrompt || 'Clarify missing context before any action.', messages: ev, tool,
+            requireContextIntent: contextIntentRequired,
             signal: options.signal ?? params?.abortSignal, onScope: options.onScope },
             !tool && params?.responseFormat?.type !== 'json');
           turnCache.set(key, decision);
@@ -463,10 +492,16 @@ export function createPromption(config) {
         authorizeTool(options.name, identity, options.policy ? { [options.name]: options.policy } : undefined);
         const signal = options.signal ?? execution?.abortSignal;
         const raw = serialize(input);
+        let requireContextIntent = false;
+        const inspectInput = async extra => {
+          const checked = await inspect(raw, { direction: 'input', identity, signal, ...extra });
+          requireContextIntent ||= checked.requiresContextIntent === true;
+          return checked.text;
+        };
         if (await check(raw, { direction: 'output', identity, signal }) !== raw) {
           throw new PromptionError('TOOL_ARGUMENTS_REDACTED');
         }
-        if (await check(raw, { direction: "input", identity, signal }) !== raw) {
+        if (await inspectInput({}) !== raw) {
           throw new PromptionError("TOOL_ARGUMENTS_REDACTED");
         }
         const retained = conversationEvidence(execution?.messages ?? [], options.securityMessages,
@@ -474,7 +509,7 @@ export function createPromption(config) {
         const current = options.originalText ?? retained.filter(message => message.role === 'user').at(-1)?.content;
         const messages = focusedToolEvidence(retained, identity, current);
         {
-          const safe = await check(raw, { direction: "input", identity, signal,
+          const safe = await inspectInput({
             messages: [...messages, { role: "tool", content: raw, tool_name: options.name }] });
           if (safe !== raw) throw new PromptionError("TOOL_ARGUMENTS_REDACTED");
         }
@@ -483,17 +518,37 @@ export function createPromption(config) {
           const texts = new Set([options.originalText ?? lastText, ...(lastText ? [lastText] : [])]);
           for (const text of texts) {
             await enforceScope(text, { identity, signal, systemPrompt: options.systemPrompt || 'Clarify missing context before any action.', messages,
+              requireContextIntent,
               tool: { name: options.name, input: raw, description: definition.description },
               onScope: options.onScope });
           }
         }
+        signal?.throwIfAborted();
         const result = await definition.execute(input, execution);
         const original = serialize(result);
         const safe = await check(original, { direction: "output", identity, signal });
-        if (safe === original) return result;
-        if (typeof result === "string") return safe;
-        try { return JSON.parse(safe); }
-        catch { throw new PromptionError("STRUCTURED_OUTPUT_REDACTED"); }
+        let value = result;
+        if (safe !== original) {
+          if (typeof result === "string") value = safe;
+          else {
+            try { value = JSON.parse(safe); }
+            catch { throw new PromptionError("STRUCTURED_OUTPUT_REDACTED"); }
+          }
+        }
+        const observations = conversationEvidence([], [...messages,
+          { role: 'tool', content: safe, tool_name: options.name }],
+        { maxMessages: config.maxConversationMessages, maxChars: config.maxConversationChars });
+        const inspected = await inspect(safe, { direction: 'input', identity, signal, messages: observations });
+        if (inspected.text !== safe) throw new PromptionError('TOOL_RESULT_REDACTED');
+        requireContextIntent ||= inspected.requiresContextIntent === true;
+        if (config.scopeEvaluator || missingReference(current ?? '', observations)) {
+          await enforceScope(current ?? '', { identity, signal,
+            systemPrompt: options.systemPrompt || 'Clarify missing context before any action.',
+            messages: observations, requireContextIntent,
+            tool: { name: options.name, input: raw, description: definition.description,
+              resultIndex: observations.length - 1 }, onScope: options.onScope });
+        }
+        return value;
       },
     };
   }

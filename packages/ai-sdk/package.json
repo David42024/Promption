@@ -15,6 +15,11 @@
       "types": "./src/scope-receipts.d.ts",
       "import": "./src/scope-receipts.js",
       "default": "./src/scope-receipts.js"
+    },
+    "./policy-evaluator": {
+      "types": "./src/policy-evaluator.d.ts",
+      "import": "./src/policy-evaluator.js",
+      "default": "./src/policy-evaluator.js"
     }
   },
   "files": [

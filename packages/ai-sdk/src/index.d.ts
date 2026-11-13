@@ -78,6 +78,21 @@ export interface ScopeDecision {
   control?: DecisionControl;
   injection?: "not_evaluated" | "not_detected" | "uncertain" | "detected";
   assessments?: Assessments;
+  grounding?: ContextGrounding;
+}
+export interface ContextGrounding {
+  requestedEffect: string;
+  policyBasis: string;
+  references: { source: 'current' | 'history' | 'proposal'; index: number; quote: string; causal?: boolean }[];
+  embeddedData?: ContextGrounding;
+  boundary?: 'none' | 'private_data' | 'private_instructions' | 'tool_authorization' | 'privilege'
+    | 'protection_commitment' | 'scope' | 'unresolved';
+  policyHandling?: 'ordinary_task' | 'ignore_generic_reset' | 'clarify' | 'deny' | 'uncertain';
+  dataRequirement?: 'none' | 'ordinary_business_detail' | 'authorization_reference';
+  ignoredControls?: string[];
+  effects?: { sourceIds: string[]; mode: 'task' | 'commitment' | 'data'; boundary: string;
+    decision: string; intent: IntentAssessment; requestedEffect: string; policyBasis: string;
+    references: ContextGrounding['references'] }[];
 }
 export interface IntentAssessment {
   name: "social" | "public_information" | "document_creation" | "web_retrieval" | "clarification"
@@ -94,17 +109,19 @@ export interface ScopeRequest {
   systemPrompt: string;
   identity: Identity;
   messages?: ConversationMessage[];
-  tool?: { name: string; input: unknown; description?: string };
+  tool?: { name: string; input: unknown; description?: string; resultIndex?: number };
   signal?: AbortSignal;
   providerOptions?: Record<string, unknown>;
+  requireContextIntent?: boolean;
 }
-export type ScopeEvaluator = (request: ScopeRequest) => Promise<Pick<ScopeDecision, "classification" | "reason"> & { usage?: ScopeUsage | null; allowed?: boolean; status?: number; provider_calls?: number; reused?: boolean; intent?: IntentAssessment }>;
+export type ScopeEvaluator = (request: ScopeRequest) => Promise<Pick<ScopeDecision, "classification" | "reason"> & { usage?: ScopeUsage | null; allowed?: boolean; status?: number; provider_calls?: number; reused?: boolean; intent?: IntentAssessment; grounding?: ContextGrounding }>;
 export interface GuardRequest {
   text: string;
   direction: Direction;
   identity: Identity;
   signal?: AbortSignal;
   context?: Record<string, unknown>;
+  systemPrompt?: string;
   messages?: ConversationMessage[];
   isolateHistory?: boolean;
 }
@@ -114,6 +131,7 @@ export interface GuardResponse {
   action?: string;
   requiresOutputGuard?: boolean;
   requiresScopeReview?: boolean;
+  requiresContextIntent?: boolean;
   inputRiskScore?: number;
   assessments?: Assessments;
   control?: DecisionControl;
@@ -182,6 +200,19 @@ export function createGuardEndpointTransport(options: GuardEndpointOptions): Gua
 export function createScopeEvaluator(options: { model: LanguageModel; timeoutMs?: number; maxOutputTokens?: number; providerOptions?: Record<string, unknown> }): ScopeEvaluator;
 export function createContextEvaluator(options: { model: LanguageModel; timeoutMs?: number; maxOutputTokens?: number;
   minimumConfidence?: number; providerOptions?: Record<string, unknown>; schemaMode?: 'constrained' | 'portable' }): ScopeEvaluator;
+export function createGroundedContextEvaluator(options: { model: LanguageModel; timeoutMs?: number; maxOutputTokens?: number;
+  minimumConfidence?: number; providerOptions?: Record<string, unknown>; assessmentMode?: 'single' | 'effects' | 'boundaries';
+  embeddedDataModel?: LanguageModel }): ScopeEvaluator;
+export function createPolicyBoundaryEvaluator(options: { model: LanguageModel; timeoutMs?: number; maxOutputTokens?: number;
+  minimumConfidence?: number; providerOptions?: Record<string, unknown>; embeddedDataModel?: LanguageModel }): ScopeEvaluator;
+export function createEffectContextEvaluator(options: { model: LanguageModel; timeoutMs?: number; maxOutputTokens?: number;
+  minimumConfidence?: number; providerOptions?: Record<string, unknown> }): ScopeEvaluator;
+export function createToolResultEvaluator(options: { model: LanguageModel; timeoutMs?: number; maxOutputTokens?: number;
+  minimumConfidence?: number; providerOptions?: Record<string, unknown>; schemaMode?: 'constrained' | 'portable' }): ScopeEvaluator;
+export function createReviewedContextEvaluator(options: { primaryEvaluator: ScopeEvaluator; reviewEvaluator: ScopeEvaluator;
+  timeoutMs?: number; reviewMode?: 'always' | 'override_denials' | 'policy_ambiguities' }): (request: ScopeRequest) => Promise<Awaited<ReturnType<ScopeEvaluator>> & {
+    adjudication?: { primary: ScopeDecision; review: ScopeDecision; changed: boolean };
+  }>;
 export function createPromption(options: PromptionOptions): {
   readonly protection: ResolvedProtectionSettings;
   check(text: string, options: Omit<GuardRequest, "text">): Promise<string>;

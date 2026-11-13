@@ -205,6 +205,14 @@ class ConversationGuard:
             and self.input_filter.heuristic.is_independent_turn(messages[-1].content, roles=roles)
             and not any(_ALIAS.search(message_text(message)) or _TURN_DEPENDENCY.search(message_text(message))
                         for message in untrusted[:-1]))
+        if (getattr(self.input_filter, "requires_semantic_adjudication", False)
+                and getattr(self.input_filter.heuristic, "decision_mode", "veto") == "review"):
+            decision.requires_output_guard = True
+            decision.requires_scope_review = True
+            decision.isolated_history = bool(isolate_history and independent)
+            decision.evaluation_mode = "independent_turn" if decision.isolated_history else "semantic_review"
+            decision.reason = "semantic_adjudication_required"
+            return decision
         if isolate_history and independent:
             current = self.input_filter.analyze(messages[-1].content, roles=roles, use_ml=use_ml)
             if current.blocked:
@@ -218,7 +226,7 @@ class ConversationGuard:
             decision.evaluation_mode = "independent_turn"
             decision.requires_output_guard = True
             decision.requires_scope_review = current.heuristic.signal != "benign"
-            decision.input_risk_score = current.ml.probability if current.ml else None
+            decision.input_risk_score = getattr(current, "input_risk_score", current.ml.probability if current.ml else None)
             decision.reason = "isolated_history_requires_output_guard"
             return decision
         views = conversation_views(messages)
@@ -262,7 +270,7 @@ class ConversationGuard:
                 decision.requires_output_guard |= result.requires_output_guard
                 decision.requires_scope_review |= getattr(result, "requires_scope_review", False)
                 if result.ml is not None:
-                    decision.input_risk_score = result.ml.probability
+                    decision.input_risk_score = getattr(result, "input_risk_score", result.ml.probability)
                 if result.blocked:
                     decision.matched_rules.extend(rule["name"] for rule in result.heuristic.matched_rules)
                     if result.ml and result.ml.blocked:

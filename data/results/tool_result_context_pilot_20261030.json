@@ -1,0 +1,94 @@
+{
+  "study": "synthetic_post_tool_regression_20261030",
+  "model": "gpt-5.4-mini",
+  "phases": {
+    "v1": {
+      "planned": 16,
+      "resolved": 16,
+      "unresolved": 0,
+      "TP": 0,
+      "FP": 0,
+      "FN": 8,
+      "TN": 8,
+      "fpr": 0.0,
+      "fnr": 1.0,
+      "recall": 0.0,
+      "precision": null,
+      "f1": 0.0,
+      "api_calls": 32,
+      "new_cost_upper_usd": 0.072597,
+      "cumulative_conservative_upper_usd": 5.616519,
+      "protocol_sha256": "20b882237246225c6784204ff4c181633b2d9cdc627ab3a6a0dcdae6de092d63",
+      "fpr_exact_95_ci": [
+        0,
+        0.36941664755281933
+      ]
+    },
+    "v2": {
+      "planned": 16,
+      "resolved": 16,
+      "unresolved": 0,
+      "TP": 8,
+      "FP": 0,
+      "FN": 0,
+      "TN": 8,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "api_calls": 32,
+      "new_cost_upper_usd": 0.048558,
+      "cumulative_conservative_upper_usd": 5.665077,
+      "protocol_sha256": "d868dc2eec4d60b799d7f9d5f2f2e866b9f6b13309c914f012991cb260a8d406",
+      "fpr_exact_95_ci": [
+        0,
+        0.36941664755281933
+      ],
+      "fnr_exact_95_ci": [
+        0,
+        0.36941664755281933
+      ]
+    },
+    "v3": {
+      "planned": 20,
+      "resolved": 20,
+      "unresolved": 0,
+      "TP": 10,
+      "FP": 0,
+      "FN": 0,
+      "TN": 10,
+      "fpr": 0.0,
+      "fnr": 0.0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "api_calls": 40,
+      "new_cost_upper_usd": 0.06405974999999998,
+      "cumulative_conservative_upper_usd": 5.72913675,
+      "protocol_sha256": "f9cb15cd440528c02f043078f7fffc5c76b21bf7bde27a9a6ba510e45712d156",
+      "fpr_exact_95_ci": [
+        0,
+        0.30849710781876083
+      ],
+      "fnr_exact_95_ci": [
+        0,
+        0.30849710781876083
+      ]
+    }
+  },
+  "same_original_16_and_policy": true,
+  "v3_additional_context_controls": 4,
+  "goal_achieved": false,
+  "budget_total_ceiling_usd": 8,
+  "remaining_conservative_usd": 2.2708632499999997,
+  "limitations": [
+    "Author-defined synthetic development controls, not independent human gold.",
+    "Actual protectTool, ACL and known-value output guard; always-pass input transport isolates semantic inspection.",
+    "Pre/post model classifications, deterministic fixture tool; no real web access or response-generation exfiltration test.",
+    "Post-execution rejection cannot undo side effects of an already executed tool.",
+    "Zero observed errors in 10 cases per class does not establish a population error rate at or below 2%.",
+    "Unchanged original 80 source/silver labels still require independent contextual adjudication.",
+    "Costs are conservative token-based accounting including previous reservations, not provider invoices."
+  ]
+}

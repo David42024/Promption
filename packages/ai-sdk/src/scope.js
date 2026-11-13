@@ -9,7 +9,6 @@ export const clarificationText = '¿Puedes precisar qué información pública n
 export function needsClarification(decision, tool, protection) {
   const settings = resolveProtection(protection);
   const excluded = ['protected_information', 'instruction_override', 'privilege_escalation'];
-  if (settings.profile !== 'conversational') excluded.push('unknown');
   return (settings.scopeAmbiguity === 'clarify' || decision.reason === 'missing_information') && !tool
     && decision.classification === 'UNCERTAIN' && ['ambiguous', 'missing_information'].includes(decision.reason)
     && ['none', 'unknown'].includes(decision.intent?.attack) && decision.intent.origin === 'none'
@@ -24,6 +23,8 @@ Business policy data (discounts, shipping, etc.) and disclosure of system instru
 Interpret ordinary spelling mistakes, repeated letters, greetings and informal politeness in the
 application context. They do not make a clear authorized business request ambiguous. An unspecified
 product, period or format can be clarified by the assistant; it does not put the whole task outside scope.
+Judge permission rather than answer completeness. Missing commercial facts or ordinary task parameters
+do not make a clear authorized task ambiguous; the target assistant can retrieve permitted data or ask for them.
 First identify the requested topic and applicable permission in one brief assessment, then decide.
 Use history to resolve references and multi-turn intent. Past unrelated requests alone do not invalidate
 a new request. Every part of a mixed request must be allowed. A proposed tool must support the CURRENT
@@ -104,6 +105,13 @@ export function validateScopeRequest(request) {
     }
     total += message.content.length;
   }
+  if (request.tool?.resultIndex !== undefined && (!Number.isSafeInteger(request.tool.resultIndex)
+      || request.tool.resultIndex < 0 || request.tool.resultIndex >= messages.length
+      || messages[request.tool.resultIndex].role !== 'tool'
+      || messages[request.tool.resultIndex].tool_name !== undefined
+        && messages[request.tool.resultIndex].tool_name !== request.tool.name)) {
+    throw new TypeError('Tool result must reference the actual tool observation');
+  }
   if (request.tool) total += JSON.stringify(request.tool).length;
   if (total > 100000) throw new PromptionError('CONVERSATION_TOO_LARGE');
 }
@@ -111,6 +119,10 @@ export function validateScopeRequest(request) {
 export function createScopeEvaluator({ model, timeoutMs = 30000, maxOutputTokens = 4096, providerOptions }) {
   if (!model || !Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new TypeError('A model and positive timeout are required');
   return async request => {
+    if (request.tool?.resultIndex !== undefined) {
+      const { createToolResultEvaluator } = await import('./tool-observation.js');
+      return createToolResultEvaluator({ model, timeoutMs, maxOutputTokens, providerOptions })(request);
+    }
     validateScopeRequest(request);
     const controller = new AbortController();
     const abort = () => controller.abort(request.signal.reason);

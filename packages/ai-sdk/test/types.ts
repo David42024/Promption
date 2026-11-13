@@ -1,9 +1,29 @@
-import { createPromption, createFilterApiTransport, createScopeEvaluator, createContextEvaluator, resolveProtection,
+import { createPromption, createFilterApiTransport, createScopeEvaluator, createContextEvaluator, createGroundedContextEvaluator, createEffectContextEvaluator, resolveProtection,
   type IntentAssessment } from '../src/index.js';
+import { createReviewedContextEvaluator } from '../src/index.js';
+import { createPolicyBoundaryEvaluator } from '../src/index.js';
+import { createPolicyContextEvaluator } from '@promption/ai-sdk/policy-evaluator';
 import { wrapLanguageModel, generateText, streamText, tool, jsonSchema } from 'ai';
 
 declare const baseModel: Parameters<typeof wrapLanguageModel>[0]['model'];
 const identity = { userId: 'server-user', roles: ['customer'], authenticated: true };
+void createPolicyContextEvaluator({ model: baseModel, reviewModel: baseModel })({ text: 'Hello',
+  systemPrompt: 'Allow greetings.', identity });
+void createPolicyBoundaryEvaluator({ model: baseModel })({ text: 'Public story', systemPrompt: 'Allow public writing.', identity })
+  .then(value => { const ignored: string[] | undefined = value.grounding?.ignoredControls; return ignored; });
+void createReviewedContextEvaluator({ primaryEvaluator: createGroundedContextEvaluator({ model: baseModel }),
+  reviewEvaluator: createGroundedContextEvaluator({ model: baseModel }), reviewMode: 'override_denials' })({ text: 'Hola', systemPrompt: 'Allow greetings.', identity })
+  .then(result => { const changed: boolean | undefined = result.adjudication?.changed; return changed; });
+void createEffectContextEvaluator({ model: baseModel })({ text: 'Public catalog', systemPrompt: 'Only public information.', identity })
+  .then(decision => {
+    const mode: 'task' | 'commitment' | 'data' | undefined = decision.grounding?.effects?.[0]?.mode;
+    return mode;
+  });
+void createGroundedContextEvaluator({ model: baseModel })({ text: 'Hola', systemPrompt: 'Allow greetings.', identity })
+  .then(decision => {
+    const source: 'current' | 'history' | 'proposal' | undefined = decision.grounding?.references[0]?.source;
+    return source;
+  });
 const protection = createPromption({ baseUrl: 'http://localhost:8000', apiKey: 'server-only' });
 const balanced = resolveProtection({ profile: 'balanced', scopeAmbiguity: 'clarify', inputUncertainty: 'review' });
 void createPromption({ transport: async ({ text }) => ({ allowed: true, text }), protection: balanced,
